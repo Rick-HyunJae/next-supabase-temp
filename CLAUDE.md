@@ -39,6 +39,14 @@ Superpowers 산출물 경로 규칙: `.claude/rules/superpowers.md`
 
 상세 라우팅·워크플로·메모리 관리 규칙: `.claude/rules/code-graph.md`
 
+## Claude Design Handoff
+
+Claude Design(claude.ai/design) 핸드오프 번들(`*-handoff.tar.gz`)을 구현·검증할 때는 SOURCE(`project/*.jsx`/`*.html`)가 단일 진실이다.
+
+**한 줄 원칙**: SPEC 의역 대신 source를 직접 인용하고, 정밀 수치는 Tailwind 스케일에 매핑하지 말고 stylesheet 컴포넌트 클래스로, 카피는 verbatim 전사하며, fresh dev server + Playwright 시각 대조로 검증한다.
+
+**IMPORTANT**: 사용자가 Claude Design 번들/`api.anthropic.com/v1/design/...` 링크를 처리하라고 하면 **반드시 먼저 `.claude/rules/claude-design.md`를 읽어** 규칙을 메모리에 로드한 뒤 작업을 시작한다.
+
 ## Workflow & Documents
 
 작업은 다음 단계를 따라 진행되며, 각 단계의 산출물은 지정된 경로에 누적된다.
@@ -61,3 +69,4 @@ Superpowers 산출물 경로 규칙: `.claude/rules/superpowers.md`
 - Compound 자동 트리거 표: `.claude/rules/compound-cluster.md`
 - Superpowers 산출물 경로 정의: `.claude/rules/superpowers.md`
 - Session Report 산출물 경로 정의: `.claude/rules/session-report.md`
+- Claude Design 핸드오프 충실도 규칙: `.claude/rules/claude-design.md`
