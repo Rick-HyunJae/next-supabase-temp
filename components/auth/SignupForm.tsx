@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { getURL } from '@/lib/supabase/redirect-url'
 import { getPasswordStrength, STRENGTH_LABEL, STRENGTH_COLOR } from '@/lib/utils/password'
 import { Brand } from '@/components/ui/Brand'
+import { Eyebrow } from '@/components/ui/Eyebrow'
 import { TextInput } from '@/components/ui/TextInput'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -52,15 +53,13 @@ export function SignupForm() {
   }
 
   return (
-    <div className="flex flex-col gap-6 w-full" style={{ maxWidth: 400 }}>
-      <div className="flex flex-col gap-1">
-        <Brand />
-        <h1 className="mt-4 text-2xl font-bold" style={{ color: 'var(--ink)', letterSpacing: '-0.01em' }}>
-          회원가입
+    <div className="flex flex-col gap-6 w-full" style={{ maxWidth: 372 }}>
+      <div>
+        <div className="md:hidden" style={{ marginBottom: 18 }}><Brand /></div>
+        <Eyebrow>회원가입</Eyebrow>
+        <h1 style={{ margin: '8px 0 0', fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
+          계정 만들기
         </h1>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          30초 만에 계정을 만드세요.
-        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
