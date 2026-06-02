@@ -5,7 +5,7 @@ import { Eye, EyeOff, CheckMark, AlertCircle } from '@/components/icons'
 
 interface TextInputProps {
   id: string
-  label: string
+  label?: string
   type?: 'text' | 'email' | 'password'
   value: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
@@ -33,19 +33,15 @@ export function TextInput({
   const [showPassword, setShowPassword] = useState(false)
   const isPassword = type === 'password'
   const inputType = isPassword ? (showPassword ? 'text' : 'password') : type
-  const hasRightIcon = isPassword || state === 'valid' || state === 'error'
-
-  const borderColor =
-    state === 'error' ? 'var(--danger)' :
-    state === 'valid' ? 'var(--ok)' :
-    'var(--line-strong)'
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium" style={{ color: 'var(--ink-soft)' }}>
-        {label}
-      </label>
-      <div className="relative">
+    <div>
+      {label && (
+        <label htmlFor={id} className="field-label">
+          {label}
+        </label>
+      )}
+      <div className={`field-control${state === 'error' ? ' is-error' : ''}`}>
         <input
           id={id}
           type={inputType}
@@ -55,36 +51,27 @@ export function TextInput({
           autoComplete={autoComplete}
           required={required}
           disabled={disabled}
-          className="h-11 w-full rounded-xl px-3.5 text-sm focus:outline-none disabled:opacity-50"
-          style={{
-            border: `1.5px solid ${borderColor}`,
-            background: 'var(--surface)',
-            color: 'var(--ink)',
-            paddingRight: hasRightIcon ? '2.75rem' : '0.875rem',
-          }}
+          className="field-input"
         />
-        {hasRightIcon && (
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            {isPassword ? (
-              <button
-                type="button"
-                onClick={() => setShowPassword(v => !v)}
-                style={{ color: 'var(--muted)', display: 'flex', alignItems: 'center' }}
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
-            ) : state === 'valid' ? (
-              <CheckMark />
-            ) : (
-              <AlertCircle />
-            )}
-          </div>
+        {state === 'valid' && !isPassword && (
+          <span style={{ color: 'var(--ok)', display: 'inline-flex' }}><CheckMark /></span>
+        )}
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword(v => !v)}
+            aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
+            className="field-icon-btn"
+          >
+            {showPassword ? <EyeOff /> : <Eye />}
+          </button>
         )}
       </div>
       {hint && (
-        <p className="text-xs" style={{ color: state === 'error' ? 'var(--danger)' : 'var(--muted)' }}>
-          {hint}
-        </p>
+        <div className={`field-hint${state === 'error' ? ' is-error' : ''}`}>
+          {state === 'error' && <AlertCircle />}
+          <span>{hint}</span>
+        </div>
       )}
     </div>
   )
