@@ -1,0 +1,5 @@
+{"type":"server-started","port":50888,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:50888","screen_dir":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/32458-1780366784/content","state_dir":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/32458-1780366784/state"}
+{"type":"screen-added","file":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/32458-1780366784/content/login-layout.html"}
+{"source":"user-event","type":"click","text":"A — 센터드 카드\n    \n      \n        \n        \n        \n        \n        \n        \n          \n          \n        \n      \n    \n    가운데 정렬 카드\n    회색 배경에 흰 카드. 가장 일반적인 로그인 페이지 패턴. 구현이 빠르고 모바일에도 잘 동작.","choice":"centered","id":null,"timestamp":1780366862413}
+{"type":"screen-added","file":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/32458-1780366784/content/waiting-1.html"}
+{"type":"server-stopped","reason":"idle timeout"}

@@ -1,0 +1,5 @@
+{"type":"server-started","port":57744,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:57744","screen_dir":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/64594-1780379661/content","state_dir":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/64594-1780379661/state"}
+{"type":"screen-added","file":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/64594-1780379661/content/design-overview.html"}
+{"type":"screen-added","file":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/64594-1780379661/content/design-overview-v2.html"}
+{"type":"screen-added","file":"/Users/hyunjae/업무정리/Projects/01_oauth-webapp/.superpowers/brainstorm/64594-1780379661/content/design-overview-v3.html"}
+{"type":"server-stopped","reason":"idle timeout"}

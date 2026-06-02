@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude usage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* anthropic / claude-code palette */
+    --ivory: #FAF9F5;
+    --term-bg: #1a1918;
+    --term-fg: #d1cfc5;
+    --titlebar: #252321;
+    --outline: rgba(255,255,255,0.08);
+    --hover: rgba(255,255,255,0.035);
+    --clay: #D97757;
+    --dim: rgb(136,136,136);
+    --subtle: rgb(80,80,80);
+    --green: rgb(78,186,101);
+    --red: rgb(255,107,128);
+    --blue: rgb(177,185,249);
+    --yellow: rgb(255,193,7);
+    --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, Monaco, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--ivory); }
+  body {
+    margin: 0; padding: 48px 24px 80px;
+    font: 13px/1.55 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--term-fg);
+  }
+
+  /* ——— terminal window chrome ——— */
+  .term {
+    max-width: 1180px; margin: 0 auto;
+    background: var(--term-bg);
+    border-radius: 8px;
+    outline: 1px solid var(--outline);
+    box-shadow: 0 20px 60px rgba(20,20,19,0.22);
+  }
+  .titlebar {
+    background: var(--titlebar);
+    border-radius: 8px 8px 0 0;
+    border-bottom: 1px solid var(--outline);
+    padding: 11px 14px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .titlebar .dot { width: 11px; height: 11px; border-radius: 50%; background: #3a3836; }
+  .titlebar .path { margin-left: 14px; color: var(--dim); font-size: 11px; }
+  .term-body { padding: 22px 30px 30px; }
+
+  /* ——— command + hero ——— */
+  .cmd { color: var(--dim); margin-bottom: 6px; }
+  .cmd .prompt { color: var(--clay); }
+  .cmd .flag { color: var(--blue); }
+  #meta-line { color: var(--subtle); font-size: 11px; }
+
+  #hero { margin: 14px 0 6px; }
+  #hero-total { font-size: 56px; font-weight: 700; line-height: 1; }
+  #hero-total .unit { color: var(--clay); }
+  #hero-total .label { font-size: 18px; font-weight: 400; color: var(--dim); margin-left: 8px; }
+  #hero-split { color: var(--dim); margin-top: 8px; }
+  #hero-split b { color: var(--term-fg); font-weight: 500; }
+  #hero-split .ok { color: var(--green); }
+  #hero-split .warn { color: var(--yellow); }
+
+  /* ——— sections ——— */
+  section { margin-top: 26px; }
+  .hr { color: var(--subtle); overflow: hidden; white-space: nowrap;
+        user-select: none; margin-bottom: 8px; }
+  .hr::after { content: '────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────'; }
+  h2 { all: unset; display: block; color: var(--clay); font-weight: 500; }
+  h2::before { content: '▸ '; }
+  h2 .hint { color: var(--subtle); font-size: 11px; font-weight: 400; margin-left: 10px; }
+  .section-body { margin-top: 10px; }
+
+  /* ——— overall stat grid ——— */
+  #overall-grid { display: grid; gap: 4px 28px;
+                  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .stat { padding: 4px 0; }
+  .stat .label { font-size: 11px; color: var(--dim); }
+  .stat .val { font-size: 20px; font-weight: 500; }
+  .stat .detail { font-size: 11px; color: var(--subtle); }
+
+  /* ——— takeaways ——— */
+  .take { display: grid; grid-template-columns: 9ch 1fr; gap: 18px;
+          padding: 6px 0; align-items: baseline; }
+  .take .fig { text-align: right; font-weight: 700; font-size: 15px; }
+  .take .txt { color: var(--dim); }
+  .take .txt b { color: var(--term-fg); font-weight: 500; }
+  .take.bad  .fig { color: var(--red); }
+  .take.good .fig { color: var(--green); }
+  .take.info .fig { color: var(--blue); }
+
+  /* ——— callouts (recommendations) ——— */
+  .callout { padding: 6px 0 6px 14px; border-left: 2px solid var(--subtle);
+             color: var(--dim); margin: 6px 0; }
+  .callout b, .callout code { color: var(--term-fg); }
+
+  /* ——— day pills + session gantt ——— */
+  .days { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .dpill { flex: 1; min-width: 84px; max-width: 140px; background: none;
+           border: 1px solid var(--subtle); border-radius: 4px;
+           padding: 9px 6px; font: inherit; color: var(--dim);
+           cursor: pointer; text-align: center; }
+  .dpill:hover { border-color: var(--dim); background: var(--hover); }
+  .dpill .dow { font-size: 10px; color: var(--subtle); display: block; }
+  .dpill .date { font-size: 11px; color: var(--term-fg); font-weight: 500;
+                 display: block; margin: 2px 0 4px; }
+  .dpill .pct { font-size: 16px; font-weight: 700; color: var(--term-fg); display: block; }
+  .dpill .ns { font-size: 10px; color: var(--subtle); display: block; margin-top: 2px; }
+  .dpill.heaviest .pct { color: var(--clay); }
+  .dpill.sel { border-color: var(--clay); background: rgba(217,119,87,0.10); }
+  .gantt-hd { display: flex; justify-content: space-between; align-items: baseline;
+              margin-bottom: 6px; }
+  .gantt-hd .day { color: var(--term-fg); font-weight: 500; }
+  .gantt-hd .stats { font-size: 11px; color: var(--dim); }
+  .gantt-hd .stats b { color: var(--clay); }
+  .gantt { position: relative; border-top: 1px solid var(--outline);
+           border-bottom: 1px solid var(--outline); min-height: 32px; }
+  .lane { position: relative; height: 16px;
+          border-bottom: 1px dashed rgba(255,255,255,0.04); }
+  .seg { position: absolute; top: 2px; height: 12px; border-radius: 2px;
+         opacity: .85; cursor: crosshair; }
+  .seg:hover { opacity: 1; outline: 1px solid var(--term-fg); z-index: 2; }
+  .gantt-rule { position: absolute; top: 0; bottom: 0; width: 0;
+                border-left: 1px dashed var(--subtle); opacity: .4;
+                pointer-events: none; }
+  .gantt-axis { display: flex; justify-content: space-between;
+                font-size: 10px; color: var(--subtle); padding: 4px 0; }
+  .gantt-leg { font-size: 10px; color: var(--subtle); margin-top: 8px;
+               display: flex; gap: 14px; flex-wrap: wrap; }
+  .gantt-leg .sw { display: inline-block; width: 14px; height: 10px;
+                   border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+  /* ——— block-char bars ——— */
+  .bar { display: grid; grid-template-columns: 26ch 1fr 8ch; gap: 14px;
+         padding: 2px 0; align-items: center; }
+  .bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .blocks { color: var(--clay); white-space: pre; overflow: hidden; }
+  .bar .blocks .empty { color: var(--subtle); }
+  .bar .pct { text-align: right; color: var(--dim); }
+  .bar:hover .name { color: var(--clay); }
+
+  /* ——— drill-down lists (top prompts, cache breaks) ——— */
+  .drill details { border-top: 1px solid var(--outline); }
+  .drill details:last-of-type { border-bottom: 1px solid var(--outline); }
+  .drill summary { list-style: none; cursor: pointer;
+    display: grid; grid-template-columns: 8ch 1fr; gap: 16px;
+    padding: 9px 4px; align-items: baseline; }
+  .drill summary::-webkit-details-marker { display: none; }
+  .drill summary:hover { background: var(--hover); }
+  .drill .amt { font-weight: 700; text-align: right; color: var(--clay); }
+  .drill .desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drill .meta { grid-column: 2; font-size: 11px; color: var(--subtle); }
+  .drill details[open] summary .desc { white-space: normal; }
+  .drill .body { padding: 4px 4px 14px calc(8ch + 20px); font-size: 12px; color: var(--dim); }
+
+  /* ——— transcript context (±2 user msgs) — light inset for legibility ——— */
+  .ctx { margin: 8px 0 12px; padding: 10px 14px;
+         background: #F0EEE6; color: #1a1918;
+         border-radius: 6px; font-size: 12px; }
+  .ctx-msg { padding: 4px 0; white-space: pre-wrap; }
+  .ctx-msg .who { color: #87867F; font-size: 11px; }
+  .ctx-msg .ts { color: #87867F; font-size: 10px; margin-left: 8px; }
+  .ctx-msg.here { margin: 2px -14px; padding: 6px 11px 6px 14px;
+                  border-left: 3px solid var(--clay);
+                  background: rgba(217,119,87,0.10); }
+  .ctx-msg.here .who { color: var(--clay); font-weight: 500; }
+  .ctx-gap { color: #87867F; font-size: 11px; padding: 3px 0 3px 7ch; }
+  .ctx-gap::before { content: '⟨ '; }
+  .ctx-gap::after  { content: ' ⟩'; }
+  .ctx-break { margin: 2px -14px; padding: 8px 11px 8px 14px;
+               border-left: 3px solid #BD5E6D;
+               background: rgba(189,94,109,0.12); color: #A63244; }
+  .ctx-break b { color: #1a1918; margin-right: 6px; }
+
+  .more-btn { display: block; width: 100%; margin-top: 10px; padding: 9px;
+              background: none; border: 1px dashed var(--subtle); cursor: pointer;
+              font: 500 11px/1 var(--mono); letter-spacing: 0.06em;
+              color: var(--dim); }
+  .more-btn:hover { border-color: var(--dim); color: var(--term-fg); }
+
+  /* ——— tables ——— */
+  .scroll { max-height: 440px; overflow: auto;
+            border-top: 1px solid var(--outline); border-bottom: 1px solid var(--outline); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 10px; }
+  td { border-top: 1px solid rgba(255,255,255,0.04); }
+  th { position: sticky; top: 0; background: var(--term-bg); z-index: 1;
+       font-weight: 500; font-size: 11px; color: var(--subtle);
+       cursor: pointer; user-select: none;
+       border-bottom: 1px solid var(--outline); }
+  th:hover { color: var(--dim); }
+  th.sorted { color: var(--clay); }
+  th.sorted::after { content: ' ↓'; }
+  th.sorted.asc::after { content: ' ↑'; }
+  td.num, th.num { text-align: right; }
+  tbody tr:hover td { background: var(--hover); }
+
+  footer { margin-top: 28px; color: var(--subtle); font-size: 11px;
+           display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  code { color: var(--blue); }
+  a { color: var(--clay); }
+  ::selection { background: var(--clay); color: var(--term-bg); }
+
+  @media (max-width: 760px) {
+    body { padding: 20px 12px 48px; }
+    .term-body { padding: 16px 16px 24px; }
+    #hero-total { font-size: 40px; }
+    .bar { grid-template-columns: 14ch 1fr 7ch; gap: 8px; }
+    .drill summary { grid-template-columns: 6ch 1fr; }
+    .drill .body { padding-left: 12px; }
+    .take { grid-template-columns: 7ch 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="term">
+  <div class="titlebar">
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <span class="path" id="title-path">~/.claude — session-report</span>
+  </div>
+  <div class="term-body">
+
+    <div class="cmd"><span class="prompt">&gt;</span> claude usage <span id="cmd-flags"></span></div>
+    <div id="meta-line">loading…</div>
+
+    <div id="hero">
+      <div id="hero-total">—</div>
+      <div id="hero-split"></div>
+    </div>
+
+    <!-- ====================================================================
+         FINDINGS — agent fills this. 3–5 one-line takeaways. Use .bad for
+         waste/anomalies, .good for healthy signals, .info for neutral.
+         ==================================================================== -->
+    <section>
+      <div class="hr"></div>
+      <h2>findings</h2>
+      <div class="section-body" id="takeaways">
+        <!-- AGENT: anomalies -->
+        <div class="take bad"><div class="fig">18.6%</div><div class="txt"><b>"git 없이 바로 구현"</b> 단일 프롬프트가 전체의 18.6% 소비 (4.97M tokens / 39 calls) — 인증 시스템 전체를 한 프롬프트에 구현</div></div>
+        <div class="take good"><div class="fig">96.4%</div><div class="txt"><b>캐시 히트율 96.4%</b> — 294회 API 호출 전반에 걸쳐 최적에 가까운 캐시 활용, 총 25.5M 토큰 절감</div></div>
+        <div class="take bad"><div class="fig">12.8%</div><div class="txt"><b>superpowers:systematic-debugging</b>이 Playwright 테스트 작성에 로드됨 — 디버깅 아닌 작업에 스킬 미스매치, 전체의 12.8% 오버헤드</div></div>
+        <div class="take info"><div class="fig">2×</div><div class="txt"><b>캐시 브레이크 2건</b> (160k+120k uncached) — 구현 완료 후 compound/session-report 전환 시점에 집중 발생</div></div>
+        <div class="take info"><div class="fig">2.5%</div><div class="txt"><b>서브에이전트 2회</b> (Opus plan writer + compound-solutions) 평균 332k tokens/call — 전체의 2.5% 오케스트레이션 비용</div></div>
+        <!-- /AGENT -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Everything below renders automatically from #report-data.
+         ==================================================================== -->
+    <section>
+      <div class="hr"></div>
+      <h2>summary</h2>
+      <div class="section-body" id="overall-grid"></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>tokens by project<span class="hint">share of total</span></h2>
+      <div class="section-body" id="project-bars"></div>
+    </section>
+
+    <section id="timeline-section">
+      <div class="hr"></div>
+      <h2>session timeline by day<span class="hint">click a day · ←/→ to navigate</span></h2>
+      <div class="section-body">
+        <div class="days" id="day-pills"></div>
+        <div class="gantt-hd">
+          <span class="day" id="g-day">—</span>
+          <span class="stats" id="g-stats"></span>
+        </div>
+        <div class="gantt-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        <div class="gantt" id="gantt"></div>
+        <div class="gantt-leg" id="gantt-leg"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>most expensive prompts<span class="hint">click to expand context</span></h2>
+      <div class="section-body drill" id="top-prompts"></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>cache breaks<span class="hint">&gt;100k uncached · click for context</span></h2>
+      <div class="section-body drill" id="cache-breaks"></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>projects</h2>
+      <div class="section-body scroll"><table id="tbl-projects"></table></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>subagent types</h2>
+      <div class="section-body scroll"><table id="tbl-subagents"></table></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>skills &amp; slash commands</h2>
+      <div class="section-body scroll"><table id="tbl-skills"></table></div>
+    </section>
+
+    <section>
+      <div class="hr"></div>
+      <h2>recommendations</h2>
+      <div class="section-body">
+        <!-- AGENT: optimizations -->
+        <div class="callout"><b>"git 없이 바로 구현" (39 calls, 18.6%)</b> — 대형 구현 작업은 superpowers:subagent-driven-development로 Task별 분산하거나 단계별 서브에이전트를 활용해 컨텍스트 팽창을 억제하세요.</div>
+        <div class="callout"><b>systematic-debugging 스킬 미스매치</b> — Playwright 테스트 작성 시에는 superpowers:test-driven-development를 호출하세요. systematic-debugging은 버그·실패 테스트 분석 전용입니다.</div>
+        <div class="callout"><b>캐시 브레이크 2건 (구현→compound 전환 시점)</b> — 대형 구현 후 별도 작업(리포트·compound)으로 전환하기 전에 /clear 또는 /compact로 컨텍스트를 정리하면 캐시 브레이크를 줄일 수 있습니다.</div>
+        <!-- /AGENT -->
+      </div>
+    </section>
+
+
+    <section id="conversation-history">
+      <div class="hr"></div>
+      <h2>conversation history<span class="hint">session 10cc5e2a — 2026-06-02</span></h2>
+      <div class="section-body">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="color:var(--dim);text-align:left;border-bottom:1px solid var(--outline);">
+              <th style="padding:6px 10px;width:130px;">시각 (KST)</th>
+              <th style="padding:6px 10px;width:70px;">역할</th>
+              <th style="padding:6px 10px;">내용</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:03</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">/clear — 새 세션 시작</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:12</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">/deep-interview — 로그인 페이지 구현 인터뷰 시작 (이메일/비밀번호 + Kakao·Naver OAuth)</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:13</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">프로젝트 구조 파악 (Next.js 16 App Router + Supabase 확인) → 구현 범위 질문</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:14</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">로그인 + 회원가입 + 비밀번호 재설정까지, 이메일 인증 제외</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:15</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">UI 스타일링 질문</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:16</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">Tailwind CSS 선택</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:17</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">로그인 후 이동 경로 + 보호 라우트 범위 질문</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:18</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">/ 루트로 이동</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:19</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Kakao·Naver OAuth 준비 상태 질문 + Supabase 네이티브 미지원(Naver) 안내</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:19</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">아직 미설정 → superpowers:brainstorming으로 진행 요청</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:19</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">인터뷰 산출물 저장 (docs/interviews/2026-06-02-login-oauth.md) → superpowers:brainstorming 시작</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:19</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">진행해줘 (Visual Companion 사용 동의)</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:21</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Visual Companion 서버 시작 → 로그인 레이아웃 3가지 옵션 제시 (센터드 카드 / 스플릿 / 미니멀)</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:21</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">A — 센터드 카드 선택</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:22</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Naver OAuth 3가지 구현 방식 제안 (수동 Route Handler 추천)</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">02:35</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">A 방식 선택 + 사전 작업 목록 요청</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">02:36</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Kakao·Naver 개발자 포털 등록 가이드 + 구현 파일 목록 정리</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:42</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">Google·Kakao OAuth Supabase 연결 완료 + Naver 환경변수 추가 완료 → 검증 요청</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:44</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Supabase MCP로 프로젝트 URL·키 검증 ✅ → Kakao Redirect URI 확인 요청, Google 버튼 포함 여부 질문</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:50</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">구글 버튼도 포함해줘</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:51</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">전체 설계 개요 Visual Companion에 표시 (UI 목업 + 라우트 구조 + OAuth 흐름)</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:54</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">http://localhost:50888에서 보이지가 않아</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:54</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">서버 재시작 → 포트 57744로 재연결</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:56</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">이메일·비밀번호 인풋 상하 여백 조정 요청</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:56</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">padding 10px 12px, height 40px으로 조정 후 v2 표시</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:57</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">소셜 버튼 브랜드 색상 부여 요청 (Google 흰색 / Kakao #FEE500 / Naver #03C75A)</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:57</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">색상 적용 후 v3 표시</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">05:58</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">확정, 스펙 작성해줘</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">05:59</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">스펙 문서 저장 (docs/specs/2026-06-02-login-oauth-design.md) + 자체 검토 (getUserByEmail → listUsers+find 수정)</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">06:00</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">writing-plans로 구현 계획 작성해줘, Opus 모델로 진행해줘</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">06:04</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Opus 서브에이전트로 10개 태스크 플랜 작성 (docs/plans/2026-06-02-login-oauth.md) — utils/ 중복 셋업 발견, getUserByEmail 부재 flagging</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">06:05</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">git 없이 바로 구현</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">06:05~06:29</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">Task 1~10 순차 구현: Tailwind v4 / Supabase Admin / UI 컴포넌트 / Naver 빌더+Vitest / SocialButtons / 인증 페이지 3종 / 콜백 라우트 / Naver 라우트 / 미들웨어 → proxy.ts 충돌 해결, useSearchParams Suspense 래핑 → 빌드 성공</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">06:29</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">Playwright로 signup·login·reset-password E2E 테스트해줘. 소셜 로그인 제외</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">06:30~06:44</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">@playwright/test + dotenv 설치 → 7개 테스트 작성 → 실행 → signup 1건 실패 (@example.com MX 레코드 없음) → @gmail.com으로 수정 → 7/7 통과</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">06:44</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">테스트 결과를 solution으로 정리 + CLAUDE.md Script Command 추가</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">06:45</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">compound-solutions 에이전트로 docs/solutions/testing/playwright-supabase-auth-e2e-setup.md 저장 + CLAUDE.md 10개 스크립트 명령어 추가</td></tr>
+            <tr><td style="padding:5px 10px;color:var(--dim);">07:11</td><td style="padding:5px 10px;color:var(--clay);">사용자</td><td style="padding:5px 10px;">session-report 생성 요청 (현재 프로젝트·세션 한정)</td></tr>
+            <tr style="background:var(--hover)"><td style="padding:5px 10px;color:var(--dim);">07:12</td><td style="padding:5px 10px;color:var(--green);">Claude</td><td style="padding:5px 10px;">현재 세션 필터링 적용 후 HTML 리포트 생성</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span id="foot-gen"></span>
+      <span id="foot-stats"></span>
+    </footer>
+
+  </div>
+</div>
+
+<!-- ========================================================================
+     DATA — agent replaces the {} below with the full --json output.
+     ======================================================================== -->
+<script id="report-data" type="application/json">{"root":"/Users/hyunjae/.claude/projects/-Users-hyunjae------Projects-01-oauth-webapp","generated_at":"2026-06-02T07:12:11.015Z","overall":{"sessions":5,"api_calls":294,"input_tokens":{"uncached":10080,"cache_create":938747,"cache_read":25558585,"total":26507412,"pct_cached":96.4},"output_tokens":193815,"human_messages":44,"hours":{"wall_clock":16.1,"active":2.1},"cache_breaks_over_100k":2,"subagent":{"calls":2,"total_tokens":665648,"avg_tokens_per_call":332824},"skill_invocations":{"superpowers:writing-plans":2,"superpowers:executing-plans":1,"session-report":2,"session-report:session-report":2,"clear":4,"deep-interview":1,"superpowers:brainstorming":1,"superpowers:systematic-debugging":1,"reload-plugins":1,"mcp":1,"ce-compound":1},"span":{"from":"2026-06-01T15:07:31.548Z","to":"2026-06-02T07:12:04.903Z"}},"cache_breaks":[{"ts":"2026-06-02T06:45:09.185Z","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","uncached":160251,"total":171893,"kind":"main","context":[{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":false},{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":false},{"text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","ts":"2026-06-02T06:44:46.166Z","calls":11,"here":true},{"text":"session-report를 사용해 현재 프로젝트 내 session 작업에 대해 report를 생성해줘 most expensive prompts 영역에 대해서도 현재 프로젝트, session의 작업 내용만을 취급해줘","ts":"2026-06-02T07:11:44.509Z","calls":2,"here":false}]},{"ts":"2026-06-01T23:58:34.226Z","session":"10963d12-8f00-41d3-857a-c359ed2e1c3f","project":"10963d12-8f00-41d3-857a-c359ed2e1c3f.jsonl","uncached":120180,"total":131822,"kind":"main","context":[{"text":"지금까지 컨텍스트 윈도우에서 나눈 대화 이력과 실행정보 사용한 토큰에 대해 문서로 저장할 수 있어?","ts":"2026-06-01T15:46:35.076Z","calls":13,"here":false},{"text":"해당 보고서에 우리가 나눈 대화는 빠져있어. 대화를 포함해서 보고서를 수정해줘","ts":"2026-06-01T15:49:32.234Z","calls":4,"here":false},{"text":"/session-report:session-report","ts":"2026-06-01T23:58:20.008Z","calls":6,"here":true},{"text":"대화내역도 같이 추가해줘","ts":"2026-06-02T00:01:09.303Z","calls":5,"here":false}]}],"by_project":{"10963d12-8f00-41d3-857a-c359ed2e1c3f.jsonl":{"sessions":1,"api_calls":94,"input_tokens":{"uncached":128,"cache_create":254774,"cache_read":8156340,"total":8411242,"pct_cached":97},"output_tokens":49179,"human_messages":12,"hours":{"wall_clock":8.9,"active":0.4},"cache_breaks_over_100k":1,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{"superpowers:writing-plans":1,"superpowers:executing-plans":1,"session-report":1,"session-report:session-report":1},"span":{"from":"2026-06-01T15:07:31.548Z","to":"2026-06-02T00:03:03.926Z"}},"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl":{"sessions":1,"api_calls":124,"input_tokens":{"uncached":174,"cache_create":376068,"cache_read":12740527,"total":13116769,"pct_cached":97.1},"output_tokens":88560,"human_messages":16,"hours":{"wall_clock":5.1,"active":1},"cache_breaks_over_100k":1,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{"clear":1,"deep-interview":1,"superpowers:brainstorming":1,"superpowers:systematic-debugging":1,"session-report":1},"span":{"from":"2026-06-02T02:03:13.046Z","to":"2026-06-02T07:12:04.903Z"}},"61236a63-0a89-4792-ac66-9eb08a76a142.jsonl":{"sessions":1,"api_calls":2,"input_tokens":{"uncached":6,"cache_create":21064,"cache_read":42340,"total":63410,"pct_cached":66.8},"output_tokens":945,"human_messages":3,"hours":{"wall_clock":0.5,"active":0.1},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{"clear":1},"span":{"from":"2026-06-02T00:10:16.934Z","to":"2026-06-02T00:39:19.173Z"}},"989fcf07-b456-4609-a29c-1a9c914b0c35.jsonl":{"sessions":1,"api_calls":54,"input_tokens":{"uncached":81,"cache_create":102735,"cache_read":4045276,"total":4148092,"pct_cached":97.5},"output_tokens":28448,"human_messages":11,"hours":{"wall_clock":1.4,"active":0.4},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{"clear":1,"reload-plugins":1,"mcp":1,"session-report:session-report":1},"span":{"from":"2026-06-02T00:39:22.524Z","to":"2026-06-02T02:01:33.328Z"}},"d58ea120-7a6c-4942-9704-69e28300dc19.jsonl":{"sessions":1,"api_calls":4,"input_tokens":{"uncached":8,"cache_create":21266,"cache_read":106494,"total":127768,"pct_cached":83.3},"output_tokens":1166,"human_messages":2,"hours":{"wall_clock":0.1,"active":0.1},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{"clear":1},"span":{"from":"2026-06-02T00:04:41.728Z","to":"2026-06-02T00:09:13.738Z"}},"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32":{"sessions":1,"api_calls":16,"input_tokens":{"uncached":9683,"cache_create":162840,"cache_read":467608,"total":640131,"pct_cached":73},"output_tokens":25517,"human_messages":0,"hours":{"wall_clock":0.1,"active":0.1},"cache_breaks_over_100k":0,"subagent":{"calls":2,"total_tokens":665648,"avg_tokens_per_call":332824},"skill_invocations":{"superpowers:writing-plans":1,"ce-compound":1},"span":{"from":"2026-06-02T06:01:01.647Z","to":"2026-06-02T06:46:53.916Z"}}},"by_subagent_type":{"general-purpose":{"sessions":1,"api_calls":8,"input_tokens":{"uncached":9668,"cache_create":95063,"cache_read":190476,"total":295207,"pct_cached":64.5},"output_tokens":19306,"human_messages":0,"hours":{"wall_clock":0.1,"active":0.1},"cache_breaks_over_100k":0,"subagent":{"calls":1,"total_tokens":314513,"avg_tokens_per_call":314513},"skill_invocations":{"superpowers:writing-plans":1},"span":{"from":"2026-06-02T06:01:01.647Z","to":"2026-06-02T06:04:31.829Z"}},"compound-solutions":{"sessions":1,"api_calls":8,"input_tokens":{"uncached":15,"cache_create":67777,"cache_read":277132,"total":344924,"pct_cached":80.3},"output_tokens":6211,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":1,"total_tokens":351135,"avg_tokens_per_call":351135},"skill_invocations":{"ce-compound":1},"span":{"from":"2026-06-02T06:45:09.284Z","to":"2026-06-02T06:46:53.916Z"}}},"by_skill":{"superpowers:writing-plans":{"sessions":0,"api_calls":11,"input_tokens":{"uncached":9674,"cache_create":105954,"cache_read":292898,"total":408526,"pct_cached":71.7},"output_tokens":31791,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"superpowers:executing-plans":{"sessions":0,"api_calls":1,"input_tokens":{"uncached":1,"cache_create":5355,"cache_read":42507,"total":47863,"pct_cached":88.8},"output_tokens":661,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"session-report":{"sessions":0,"api_calls":15,"input_tokens":{"uncached":25,"cache_create":32880,"cache_read":1837437,"total":1870342,"pct_cached":98.2},"output_tokens":6430,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"session-report:session-report":{"sessions":0,"api_calls":20,"input_tokens":{"uncached":31,"cache_create":166552,"cache_read":1699925,"total":1866508,"pct_cached":91.1},"output_tokens":9377,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"deep-interview":{"sessions":0,"api_calls":10,"input_tokens":{"uncached":18,"cache_create":34678,"cache_read":371935,"total":406631,"pct_cached":91.5},"output_tokens":7961,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"superpowers:brainstorming":{"sessions":0,"api_calls":12,"input_tokens":{"uncached":15,"cache_create":8669,"cache_read":621063,"total":629747,"pct_cached":98.6},"output_tokens":2024,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"superpowers:systematic-debugging":{"sessions":0,"api_calls":22,"input_tokens":{"uncached":30,"cache_create":33304,"cache_read":3391328,"total":3424662,"pct_cached":99},"output_tokens":23922,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null},"ce-compound":{"sessions":0,"api_calls":8,"input_tokens":{"uncached":15,"cache_create":67777,"cache_read":277132,"total":344924,"pct_cached":80.3},"output_tokens":6211,"human_messages":0,"hours":{"wall_clock":0,"active":0},"cache_breaks_over_100k":0,"subagent":{"calls":0,"total_tokens":0,"avg_tokens_per_call":0},"skill_invocations":{},"span":null}},"top_prompts":[{"ts":"2026-06-02T06:05:52.464Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"git 없이 바로 구현","api_calls":39,"subagent_calls":0,"total_tokens":4975867,"input":{"uncached":41,"cache_create":36276,"cache_read":4925524},"output":14026,"context":[{"text":"확정, 스펙 작성해줘","ts":"2026-06-02T05:58:22.714Z","calls":8,"here":false},{"text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","ts":"2026-06-02T06:00:31.349Z","calls":10,"here":false},{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":true},{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":false},{"text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","ts":"2026-06-02T06:44:46.166Z","calls":11,"here":false}]},{"ts":"2026-06-02T06:29:06.649Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","api_calls":22,"subagent_calls":0,"total_tokens":3448584,"input":{"uncached":30,"cache_create":33304,"cache_read":3391328},"output":23922,"context":[{"text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","ts":"2026-06-02T06:00:31.349Z","calls":10,"here":false},{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":false},{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":true},{"text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","ts":"2026-06-02T06:44:46.166Z","calls":11,"here":false},{"text":"session-report를 사용해 현재 프로젝트 내 session 작업에 대해 report를 생성해줘 most expensive prompts 영역에 대해서도 현재 프로젝트, session의 작업 내용만을 취급해줘","ts":"2026-06-02T07:11:44.509Z","calls":2,"here":false}]},{"ts":"2026-06-02T02:12:28.481Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"/deep-interview","api_calls":22,"subagent_calls":0,"total_tokens":1046363,"input":{"uncached":33,"cache_create":43347,"cache_read":992998},"output":9985,"context":[{"text":"/clear","ts":"2026-06-02T02:03:12.839Z","calls":0,"here":false},{"text":"/deep-interview","ts":"2026-06-02T02:12:28.481Z","calls":22,"here":true},{"text":"진행해줘","ts":"2026-06-02T02:19:26.449Z","calls":6,"here":false},{"text":"A","ts":"2026-06-02T02:21:05.751Z","calls":3,"here":false}]},{"ts":"2026-06-02T06:44:46.166Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","api_calls":11,"subagent_calls":1,"total_tokens":875850,"input":{"uncached":22,"cache_create":231890,"cache_read":635688},"output":8250,"context":[{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":false},{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":false},{"text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","ts":"2026-06-02T06:44:46.166Z","calls":11,"here":true},{"text":"session-report를 사용해 현재 프로젝트 내 session 작업에 대해 report를 생성해줘 most expensive prompts 영역에 대해서도 현재 프로젝트, session의 작업 내용만을 취급해줘","ts":"2026-06-02T07:11:44.509Z","calls":2,"here":false}]},{"ts":"2026-06-02T05:58:22.714Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"확정, 스펙 작성해줘","api_calls":8,"subagent_calls":0,"total_tokens":768943,"input":{"uncached":10,"cache_create":7414,"cache_read":754661},"output":6858,"context":[{"text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","ts":"2026-06-02T05:56:09.945Z","calls":2,"here":false},{"text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","ts":"2026-06-02T05:57:30.406Z","calls":2,"here":false},{"text":"확정, 스펙 작성해줘","ts":"2026-06-02T05:58:22.714Z","calls":8,"here":true},{"text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","ts":"2026-06-02T06:00:31.349Z","calls":10,"here":false},{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":false}]},{"ts":"2026-06-02T06:00:31.349Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","api_calls":10,"subagent_calls":1,"total_tokens":517597,"input":{"uncached":9672,"cache_create":97615,"cache_read":388364},"output":21946,"context":[{"text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","ts":"2026-06-02T05:57:30.406Z","calls":2,"here":false},{"text":"확정, 스펙 작성해줘","ts":"2026-06-02T05:58:22.714Z","calls":8,"here":false},{"text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","ts":"2026-06-02T06:00:31.349Z","calls":10,"here":true},{"text":"git 없이 바로 구현","ts":"2026-06-02T06:05:52.464Z","calls":39,"here":false},{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":false}]},{"ts":"2026-06-02T05:54:03.864Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"http://localhost:50888에서 보이지가 않아","api_calls":5,"subagent_calls":0,"total_tokens":401113,"input":{"uncached":7,"cache_create":4933,"cache_read":391709},"output":4464,"context":[{"text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","ts":"2026-06-02T05:42:34.515Z","calls":4,"here":false},{"text":"구글 버튼도 포함해줘","ts":"2026-06-02T05:50:15.302Z","calls":2,"here":false},{"text":"http://localhost:50888에서 보이지가 않아","ts":"2026-06-02T05:54:03.864Z","calls":5,"here":true},{"text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","ts":"2026-06-02T05:56:09.945Z","calls":2,"here":false},{"text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","ts":"2026-06-02T05:57:30.406Z","calls":2,"here":false}]},{"ts":"2026-06-02T02:19:26.449Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"진행해줘","api_calls":6,"subagent_calls":0,"total_tokens":362665,"input":{"uncached":8,"cache_create":8511,"cache_read":349889},"output":4257,"context":[{"text":"/clear","ts":"2026-06-02T02:03:12.839Z","calls":0,"here":false},{"text":"/deep-interview","ts":"2026-06-02T02:12:28.481Z","calls":22,"here":false},{"text":"진행해줘","ts":"2026-06-02T02:19:26.449Z","calls":6,"here":true},{"text":"A","ts":"2026-06-02T02:21:05.751Z","calls":3,"here":false},{"text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","ts":"2026-06-02T02:35:17.869Z","calls":2,"here":false}]},{"ts":"2026-06-02T07:11:44.509Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"session-report를 사용해 현재 프로젝트 내 session 작업에 대해 report를 생성해줘 most expensive prompts 영역에 대해서도 현재 프로젝트, session의 작업 내용만을 취급해줘","api_calls":2,"subagent_calls":0,"total_tokens":353769,"input":{"uncached":5,"cache_create":1234,"cache_read":351836},"output":694,"context":[{"text":"playwrite를 사용해 이메일, 비밀번호를 활용한 signup, login, reset-password를 테스트해줘. 소셜 로그인 테스트 지금 진행하지 마","ts":"2026-06-02T06:29:06.649Z","calls":22,"here":false},{"text":"방금 확인한 테스트 결과에 대해 solution으로 정리해줘. 그리고 CLAUDE.md의 ## Script Command 영역에 script command를 추가해줘.","ts":"2026-06-02T06:44:46.166Z","calls":11,"here":false},{"text":"session-report를 사용해 현재 프로젝트 내 session 작업에 대해 report를 생성해줘 most expensive prompts 영역에 대해서도 현재 프로젝트, session의 작업 내용만을 취급해줘","ts":"2026-06-02T07:11:44.509Z","calls":2,"here":true}]},{"ts":"2026-06-02T05:42:34.515Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","api_calls":4,"subagent_calls":0,"total_tokens":282806,"input":{"uncached":8,"cache_create":60248,"cache_read":217822},"output":4728,"context":[{"text":"A","ts":"2026-06-02T02:21:05.751Z","calls":3,"here":false},{"text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","ts":"2026-06-02T02:35:17.869Z","calls":2,"here":false},{"text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","ts":"2026-06-02T05:42:34.515Z","calls":4,"here":true},{"text":"구글 버튼도 포함해줘","ts":"2026-06-02T05:50:15.302Z","calls":2,"here":false},{"text":"http://localhost:50888에서 보이지가 않아","ts":"2026-06-02T05:54:03.864Z","calls":5,"here":false}]},{"ts":"2026-06-02T02:21:05.751Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"A","api_calls":3,"subagent_calls":0,"total_tokens":193458,"input":{"uncached":5,"cache_create":835,"cache_read":191359},"output":1259,"context":[{"text":"/deep-interview","ts":"2026-06-02T02:12:28.481Z","calls":22,"here":false},{"text":"진행해줘","ts":"2026-06-02T02:19:26.449Z","calls":6,"here":false},{"text":"A","ts":"2026-06-02T02:21:05.751Z","calls":3,"here":true},{"text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","ts":"2026-06-02T02:35:17.869Z","calls":2,"here":false},{"text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","ts":"2026-06-02T05:42:34.515Z","calls":4,"here":false}]},{"ts":"2026-06-02T05:57:30.406Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","api_calls":2,"subagent_calls":0,"total_tokens":182363,"input":{"uncached":4,"cache_create":4029,"cache_read":174368},"output":3962,"context":[{"text":"http://localhost:50888에서 보이지가 않아","ts":"2026-06-02T05:54:03.864Z","calls":5,"here":false},{"text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","ts":"2026-06-02T05:56:09.945Z","calls":2,"here":false},{"text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","ts":"2026-06-02T05:57:30.406Z","calls":2,"here":true},{"text":"확정, 스펙 작성해줘","ts":"2026-06-02T05:58:22.714Z","calls":8,"here":false},{"text":"writing-plans로 구현 계획 작성해줘 plan 작성 시, opus 모델로 진행해줘","ts":"2026-06-02T06:00:31.349Z","calls":10,"here":false}]},{"ts":"2026-06-02T05:56:09.945Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","api_calls":2,"subagent_calls":0,"total_tokens":173845,"input":{"uncached":4,"cache_create":4177,"cache_read":165800},"output":3864,"context":[{"text":"구글 버튼도 포함해줘","ts":"2026-06-02T05:50:15.302Z","calls":2,"here":false},{"text":"http://localhost:50888에서 보이지가 않아","ts":"2026-06-02T05:54:03.864Z","calls":5,"here":false},{"text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","ts":"2026-06-02T05:56:09.945Z","calls":2,"here":true},{"text":"소셜 로그인에 대해 각 버튼에 메인 테마 색상을 부여해줘 - 구글: 흰색 - 카카오: 노란색 - 네이버: 초록색 아이콘의 색상을 따라가면 될 것 같아","ts":"2026-06-02T05:57:30.406Z","calls":2,"here":false},{"text":"확정, 스펙 작성해줘","ts":"2026-06-02T05:58:22.714Z","calls":8,"here":false}]},{"ts":"2026-06-02T05:50:15.302Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"구글 버튼도 포함해줘","api_calls":2,"subagent_calls":0,"total_tokens":155742,"input":{"uncached":4,"cache_create":4711,"cache_read":146468},"output":4559,"context":[{"text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","ts":"2026-06-02T02:35:17.869Z","calls":2,"here":false},{"text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","ts":"2026-06-02T05:42:34.515Z","calls":4,"here":false},{"text":"구글 버튼도 포함해줘","ts":"2026-06-02T05:50:15.302Z","calls":2,"here":true},{"text":"http://localhost:50888에서 보이지가 않아","ts":"2026-06-02T05:54:03.864Z","calls":5,"here":false},{"text":"좋네. 이메일, 비밀번호에서 placeholder의 상하 여백만 조정하면 되겠다","ts":"2026-06-02T05:56:09.945Z","calls":2,"here":false}]},{"ts":"2026-06-02T02:35:17.869Z","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","session":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","api_calls":2,"subagent_calls":0,"total_tokens":132012,"input":{"uncached":4,"cache_create":384,"cache_read":130321},"output":1303,"context":[{"text":"진행해줘","ts":"2026-06-02T02:19:26.449Z","calls":6,"here":false},{"text":"A","ts":"2026-06-02T02:21:05.751Z","calls":3,"here":false},{"text":"A 방식으로 진행하되, 내가 어떤 작업을 수반해야 하는지 정리해줘","ts":"2026-06-02T02:35:17.869Z","calls":2,"here":true},{"text":"Google, Kakao에 대해 OAuth를 설정하여 Supabase에 연결시켜두었어. 그리고 Naver와 관련된 정보는 @.env.local 에 추가했어. 확인해보고 문제가 있는지 검증해줘","ts":"2026-06-02T05:42:34.515Z","calls":4,"here":false},{"text":"구글 버튼도 포함해줘","ts":"2026-06-02T05:50:15.302Z","calls":2,"here":false}]}],"by_day":[{"date":"2026-06-02","dow":"Tue","tokens":26701227,"sessions":[{"id":"10963d12-8f00-41d3-857a-c359ed2e1c3f","project":"10963d12-8f00-41d3-857a-c359ed2e1c3f.jsonl","tokens":8460421,"start_min":8,"end_min":543},{"id":"d58ea120-7a6c-4942-9704-69e28300dc19","project":"d58ea120-7a6c-4942-9704-69e28300dc19.jsonl","tokens":128934,"start_min":545,"end_min":549},{"id":"61236a63-0a89-4792-ac66-9eb08a76a142","project":"61236a63-0a89-4792-ac66-9eb08a76a142.jsonl","tokens":64355,"start_min":550,"end_min":579},{"id":"989fcf07-b456-4609-a29c-1a9c914b0c35","project":"989fcf07-b456-4609-a29c-1a9c914b0c35.jsonl","tokens":4176540,"start_min":579,"end_min":662},{"id":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32","project":"10cc5e2a-1ff9-4ccd-a8ac-2fa1a7df4d32.jsonl","tokens":13870977,"start_min":663,"end_min":972}],"peak":2,"peak_at_min":540}]}</script>
+
+<script>
+(function() {
+  const DATA = JSON.parse(document.getElementById('report-data').textContent || '{}');
+  const $ = id => document.getElementById(id);
+  const fmt = n => n>=1e9 ? (n/1e9).toFixed(2)+'B' : n>=1e6 ? (n/1e6).toFixed(2)+'M'
+              : n>=1e3 ? (n/1e3).toFixed(1)+'k' : String(n);
+  const pct = (a,b) => b>0 ? ((100*a/b).toFixed(1)+'%') : '—';
+  const esc = s => String(s).replace(/[&<>"]/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const short = p => String(p||'').replace(/^-Users-[^-]+-/,'').replace(/^code-/,'');
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const niceDate = iso => { const d = new Date(iso); return isNaN(d) ? '' :
+    `${MON[d.getMonth()]} ${d.getDate()} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+
+  if (!DATA.overall) { $('meta-line').textContent = 'no data — embed JSON in #report-data.'; return; }
+
+  // header + hero
+  const o = DATA.overall, it = o.input_tokens;
+  const GRAND = it.total + o.output_tokens;
+  const share = n => GRAND>0 ? (100*n/GRAND).toFixed(1)+'%' : '—';
+  const span = o.span;
+  $('cmd-flags').innerHTML = DATA.since
+    ? `<span class="flag">--since</span> ${esc(DATA.since)}` : '';
+  $('meta-line').textContent =
+    (span ? `${span.from.slice(0,10)} → ${span.to.slice(0,10)}` : '') +
+    ` · ${DATA.root || ''}`;
+  $('foot-gen').textContent = `generated ${DATA.generated_at?.slice(0,16).replace('T',' ') || ''}`;
+  $('foot-stats').textContent =
+    `${o.sessions} sessions · ${o.api_calls} api calls · ${o.human_messages} prompts`;
+
+  const num = fmt(GRAND), m = num.match(/^([\d.]+)([A-Za-z]*)$/);
+  $('hero-total').innerHTML =
+    `${m?m[1]:num}<span class="unit">${m?m[2]:''}</span><span class="label">tokens</span>`;
+  const cacheCls = it.pct_cached>=85 ? 'ok' : 'warn';
+  $('hero-split').innerHTML =
+    `<b>${fmt(it.total)}</b> input <span class="${cacheCls}">(${it.pct_cached}% cache-read)</span> · `+
+    `<b>${fmt(o.output_tokens)}</b> output · all figures below are % of this total`;
+
+  // overall stat grid
+  $('overall-grid').innerHTML = [
+    ['sessions', o.sessions],
+    ['api calls', o.api_calls],
+    ['human msgs', o.human_messages],
+    ['active hours', o.hours.active, `${o.hours.wall_clock} wall-clock`],
+    ['cache breaks', o.cache_breaks_over_100k, '>100k uncached'],
+    ['subagent calls', o.subagent.calls, `avg ${fmt(o.subagent.avg_tokens_per_call)}`],
+  ].map(([l,v,d]) =>
+    `<div class="stat"><div class="label">${l}</div>`+
+    `<div class="val">${typeof v==='number'&&v>=1e4?fmt(v):v}</div>`+
+    (d?`<div class="detail">${d}</div>`:'')+`</div>`).join('');
+
+  // session timeline by day
+  (function() {
+    const days = (DATA.by_day||[]).slice(-14);
+    if (!days.length) { $('timeline-section').style.display='none'; return; }
+    const PCOL = ['rgb(177,185,249)','rgb(78,186,101)','#D97757','rgb(255,193,7)',
+                  'rgb(255,107,128)','#9b8cff','#6ec1d6','#c792ea'];
+    const dayTotal = days.reduce((a,d)=>a+d.tokens,0) || 1;
+    const tokMax = Math.max(...days.map(d=>d.tokens));
+    const projects = [...new Set(days.flatMap(d=>d.sessions.map(s=>s.project)))];
+    const colorOf = p => PCOL[projects.indexOf(p)%PCOL.length];
+    const hhmm = m => (m>=1440?`+${Math.floor(m/1440)}d `:'') +
+      `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+    const md = iso => { const [,mo,da]=iso.split('-'); return `${MON[+mo-1]} ${+da}`; };
+    let sel = days.findIndex(d=>d.tokens===tokMax);
+
+    function pills() {
+      $('day-pills').innerHTML = days.map((d,i)=>
+        `<button class="dpill${d.tokens===tokMax?' heaviest':''}${i===sel?' sel':''}" data-i="${i}">`+
+        `<span class="dow">${esc(d.dow)}</span>`+
+        `<span class="date">${esc(md(d.date))}</span>`+
+        `<span class="pct">${(100*d.tokens/dayTotal).toFixed(1)}%</span>`+
+        `<span class="ns">${d.sessions.length} sess</span></button>`
+      ).join('');
+      $('day-pills').querySelectorAll('.dpill').forEach(el=>
+        el.onclick=()=>{sel=+el.dataset.i;pills();gantt();});
+    }
+    function gantt() {
+      const d = days[sel], DAY = 1440;
+      $('g-day').textContent = `${d.dow} ${md(d.date)}`;
+      $('g-stats').innerHTML = `${d.sessions.length} sessions · ${fmt(d.tokens)} tokens`+
+        ` · peak <b>${d.peak}</b> concurrent at <b>${hhmm(d.peak_at_min)}</b>`;
+      const lanes = [];
+      for (const s of d.sessions) {
+        let placed = false;
+        for (const L of lanes) if (L[L.length-1].end_min <= s.start_min) { L.push(s); placed=true; break; }
+        if (!placed) lanes.push([s]);
+      }
+      let h = '';
+      for (let t=0;t<=24;t+=6) h += `<div class="gantt-rule" style="left:${100*t/24}%"></div>`;
+      h += lanes.map(L=>`<div class="lane">${L.map(s=>{
+        const end = Math.min(s.end_min, DAY);
+        const w = Math.max(0.15, 100*(end-s.start_min)/DAY);
+        const tip = `folder: ${short(s.project)}\n`+
+          `${hhmm(s.start_min)}–${hhmm(s.end_min)} · ${fmt(s.tokens)} tokens\n`+
+          `session ${s.id}`;
+        return `<span class="seg" style="left:${100*s.start_min/DAY}%;width:${w}%;`+
+          `background:${colorOf(s.project)}" title="${esc(tip)}"></span>`;
+      }).join('')}</div>`).join('');
+      $('gantt').innerHTML = h || '<div class="callout">no sessions</div>';
+    }
+    document.addEventListener('keydown',e=>{
+      if (e.key==='ArrowRight'&&sel<days.length-1){sel++;pills();gantt();e.preventDefault();}
+      if (e.key==='ArrowLeft'&&sel>0){sel--;pills();gantt();e.preventDefault();}
+    });
+    $('gantt-leg').innerHTML = projects.slice(0,12).map(p=>
+      `<span><span class="sw" style="background:${colorOf(p)}"></span>${esc(short(p))}</span>`).join('');
+    pills(); gantt();
+  })();
+
+  // block-char project bars
+  (function() {
+    const W = 48;
+    const rows = Object.entries(DATA.by_project||{})
+      .map(([k,v]) => [k, v.input_tokens.total + v.output_tokens])
+      .sort((a,b)=>b[1]-a[1]).slice(0,15);
+    const max = rows[0]?.[1] || 1;
+    $('project-bars').innerHTML = rows.map(([k,v]) => {
+      const n = Math.max(1, Math.round(W*v/max));
+      return `<div class="bar"><span class="name" title="${esc(k)} — ${fmt(v)}">${esc(short(k))}</span>`+
+        `<span class="blocks">${'█'.repeat(n)}<span class="empty">${'░'.repeat(W-n)}</span></span>`+
+        `<span class="pct">${share(v)}</span></div>`;
+    }).join('');
+  })();
+
+  // ±2 user-message transcript context
+  function renderContext(ctx, mark) {
+    if (!ctx || !ctx.length) return '<div class="ctx-gap">no transcript context available</div>';
+    let h = '<div class="ctx">';
+    ctx.forEach((m, i) => {
+      const who = m.here ? '&gt; user' : '  user';
+      h += `<div class="ctx-msg${m.here?' here':''}">`+
+           `<span class="who">${who}</span>  ${esc(m.text||'(non-text)')}`+
+           `<span class="ts">${niceDate(m.ts)}</span></div>`;
+      if (m.here && mark) h += mark;
+      if (i < ctx.length-1 || m.here)
+        h += `<div class="ctx-gap">${m.calls} api call${m.calls===1?'':'s'}</div>`;
+    });
+    return h + '</div>';
+  }
+
+  // expandable drill-down list with "show N more" toggle
+  function drillList(hostId, items, rowFn, empty) {
+    const SHOW = 5;
+    const host = $(hostId);
+    if (!items.length) { host.innerHTML = `<div class="callout">${empty}</div>`; return; }
+    const head = items.slice(0,SHOW).map(rowFn).join('');
+    const rest = items.slice(SHOW).map(rowFn).join('');
+    host.innerHTML = head + (rest
+      ? `<div hidden>${rest}</div><button class="more-btn">show ${items.length-SHOW} more</button>`
+      : '');
+    const btn = host.querySelector('.more-btn');
+    if (btn) btn.onclick = () => {
+      const r = btn.previousElementSibling; r.hidden = !r.hidden;
+      btn.textContent = r.hidden ? `show ${items.length-SHOW} more` : 'show less';
+    };
+  }
+
+  drillList('top-prompts', (DATA.top_prompts||[]).slice(0,100), p => {
+    const inTot = p.input.uncached+p.input.cache_create+p.input.cache_read;
+    return `<details><summary>`+
+      `<span class="amt">${share(p.total_tokens)}</span>`+
+      `<span class="desc">${esc(p.text)}</span>`+
+      `<span class="meta">${niceDate(p.ts)} · ${esc(short(p.project))} · ${p.api_calls} calls`+
+        (p.subagent_calls?` · ${p.subagent_calls} subagents`:'')+
+        ` · ${pct(p.input.cache_read,inTot)} cached</span>`+
+      `</summary><div class="body">`+
+      renderContext(p.context)+
+      `<div>session <code>${esc(p.session)}</code></div>`+
+      `<div>in: uncached ${fmt(p.input.uncached)} · cache-create ${fmt(p.input.cache_create)} · `+
+      `cache-read ${fmt(p.input.cache_read)} · out ${fmt(p.output)}</div>`+
+      `</div></details>`;
+  }, 'No prompts in range.');
+
+  drillList('cache-breaks', (DATA.cache_breaks||[]).slice(0,100), b =>
+    `<details><summary>`+
+    `<span class="amt">${fmt(b.uncached)}</span>`+
+    `<span class="desc">${esc(short(b.project))} · `+
+      `${b.kind==='subagent'?esc(b.agentType||'subagent'):'main'}</span>`+
+    `<span class="meta">${niceDate(b.ts)} · ${pct(b.uncached,b.total)} of ${fmt(b.total)} uncached</span>`+
+    `</summary><div class="body">`+
+    renderContext(b.context,
+      `<div class="ctx-break"><b>${fmt(b.uncached)}</b> uncached `+
+      `(${pct(b.uncached,b.total)} of ${fmt(b.total)}) — cache break here</div>`)+
+    `<div>session <code>${esc(b.session)}</code></div>`+
+    `</div></details>`,
+  'No cache breaks over threshold.');
+
+  // sortable table
+  function table(el, cols, rows) {
+    let sortIdx = cols.findIndex(c=>c.sort), asc = false;
+    function render() {
+      const sorted = rows.slice().sort((a,b)=>{
+        const va=a[sortIdx], vb=b[sortIdx];
+        return (asc?1:-1)*(typeof va==='number' ? va-vb : String(va).localeCompare(String(vb)));
+      });
+      el.innerHTML = `<thead><tr>${cols.map((c,i)=>
+        `<th class="${c.num?'num':''} ${i===sortIdx?'sorted'+(asc?' asc':''):''}" data-i="${i}">${c.h}</th>`
+      ).join('')}</tr></thead><tbody>${sorted.map(r=>
+        `<tr>${r.map((v,i)=>`<td class="${cols[i].num?'num':''}">${
+          cols[i].fmt?cols[i].fmt(v):esc(v)}</td>`).join('')}</tr>`
+      ).join('')}</tbody>`;
+      el.querySelectorAll('th').forEach(th=>th.onclick=()=>{
+        const i=+th.dataset.i; if(i===sortIdx)asc=!asc; else{sortIdx=i;asc=false;} render();
+      });
+    }
+    render();
+  }
+
+  function statRows(obj) {
+    return Object.entries(obj||{}).map(([k,v])=>[
+      short(k), GRAND>0 ? 100*(v.input_tokens.total+v.output_tokens)/GRAND : 0,
+      v.sessions, v.api_calls, v.human_messages,
+      v.input_tokens.total, v.input_tokens.pct_cached, v.output_tokens,
+      v.hours.active, v.cache_breaks_over_100k,
+      v.subagent.calls, v.subagent.avg_tokens_per_call,
+    ]);
+  }
+  const statCols = [
+    {h:'name'},{h:'% total',num:1,sort:1,fmt:v=>v.toFixed(1)+'%'},
+    {h:'sess',num:1},{h:'calls',num:1},{h:'msgs',num:1},
+    {h:'input',num:1,fmt:fmt},{h:'%cached',num:1,fmt:v=>v+'%'},
+    {h:'output',num:1,fmt:fmt},{h:'active h',num:1},{h:'breaks',num:1},
+    {h:'subagents',num:1},{h:'avg sub tok',num:1,fmt:fmt},
+  ];
+  table($('tbl-projects'), statCols, statRows(DATA.by_project));
+  table($('tbl-subagents'), statCols, statRows(DATA.by_subagent_type));
+  table($('tbl-skills'), statCols, statRows(DATA.by_skill));
+})();
+</script>
+</body>
+</html>

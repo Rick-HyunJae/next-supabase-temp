@@ -1,0 +1,166 @@
+<style>
+  .design-section { margin-bottom: 40px; }
+  .design-section h3 { font-size: 15px; font-weight: 700; margin: 0 0 12px; color: #1e293b; }
+
+  .login-mockup-wrap {
+    display: flex;
+    justify-content: center;
+    background: #f1f5f9;
+    border-radius: 12px;
+    padding: 32px;
+  }
+  .login-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 32px;
+    width: 340px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .login-logo { text-align: center; margin-bottom: 24px; }
+  .login-logo .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border-radius: 12px; margin: 0 auto 8px;
+  }
+  .login-logo h2 { margin: 0; font-size: 18px; color: #1e293b; }
+  .login-logo p { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 12px; font-weight: 600; color: #374151; display: block; margin-bottom: 4px; }
+  .form-input {
+    width: 100%; box-sizing: border-box;
+    height: 40px;
+    border-radius: 7px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    padding: 10px 12px;
+    font-size: 13px; color: #94a3b8;
+    display: flex; align-items: center;
+  }
+  .forgot { font-size: 12px; color: #6366f1; text-align: right; display: block; margin-top: -6px; margin-bottom: 16px; }
+  .btn-primary {
+    width: 100%; height: 40px;
+    background: #6366f1; border-radius: 8px;
+    color: #fff; font-size: 13px; font-weight: 600;
+    border: none; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px;
+  }
+  .divider { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .divider hr { flex: 1; border: none; border-top: 1px solid #e2e8f0; margin: 0; }
+  .divider span { font-size: 12px; color: #94a3b8; white-space: nowrap; }
+
+  .social-btns { display: flex; flex-direction: column; gap: 8px; }
+  .social-btn {
+    width: 100%; height: 40px; border-radius: 8px;
+    border: 1.5px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 13px; font-weight: 500; color: #374151; background: #fff;
+  }
+  .social-icon { width: 18px; height: 18px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  .google-icon { background: #fff; border: 1px solid #e2e8f0; color: #4285F4; }
+  .kakao-icon { background: #FEE500; color: #3C1E1E; }
+  .naver-icon { background: #03C75A; color: #fff; }
+
+  .signup-link { text-align: center; font-size: 12px; color: #64748b; margin-top: 16px; }
+  .signup-link a { color: #6366f1; font-weight: 600; }
+
+  /* Flow */
+  .flow { display: flex; flex-direction: column; gap: 0; }
+  .flow-row { display: flex; align-items: stretch; gap: 0; }
+  .flow-box { border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; text-align: center; min-width: 110px; display: flex; align-items: center; justify-content: center; }
+  .flow-arrow { display: flex; align-items: center; justify-content: center; font-size: 14px; color: #94a3b8; padding: 0 6px; min-width: 28px; }
+  .flow-down { display: flex; align-items: center; justify-content: center; font-size: 14px; color: #94a3b8; padding: 2px 0; align-self: center; }
+  .f-user { background: #e0f2fe; color: #0369a1; }
+  .f-page { background: #f3f4f6; color: #374151; }
+  .f-supabase { background: #d1fae5; color: #065f46; }
+  .f-naver { background: #dcfce7; color: #166534; }
+  .f-google { background: #ede9fe; color: #4c1d95; }
+  .f-admin { background: #fee2e2; color: #991b1b; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #f8fafc; padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; border-bottom: 2px solid #e2e8f0; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+  td code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 11px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; }
+  .b-native { background: #d1fae5; color: #065f46; }
+  .b-manual { background: #fee2e2; color: #991b1b; }
+  .b-page { background: #e0f2fe; color: #0369a1; }
+</style>
+
+<h2>전체 설계 개요 (v2)</h2>
+<p class="subtitle">로그인·회원가입·비밀번호 재설정 + Google / Kakao / Naver OAuth</p>
+
+<div class="design-section">
+  <h3>① 로그인 페이지 UI</h3>
+  <div class="login-mockup-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon"></div>
+        <h2>로그인</h2>
+        <p>계정에 로그인하세요</p>
+      </div>
+      <div class="form-group">
+        <label class="form-label">이메일</label>
+        <div class="form-input">user@example.com</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">비밀번호</label>
+        <div class="form-input">••••••••</div>
+      </div>
+      <a class="forgot">비밀번호를 잊으셨나요?</a>
+      <button class="btn-primary">로그인</button>
+      <div class="divider"><hr/><span>또는 소셜 로그인</span><hr/></div>
+      <div class="social-btns">
+        <button class="social-btn"><div class="social-icon google-icon">G</div>Google로 계속하기</button>
+        <button class="social-btn"><div class="social-icon kakao-icon">K</div>카카오로 계속하기</button>
+        <button class="social-btn"><div class="social-icon naver-icon">N</div>네이버로 계속하기</button>
+      </div>
+      <div class="signup-link">계정이 없으신가요? <a>회원가입</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="design-section">
+  <h3>② 라우트 구조</h3>
+  <table>
+    <tr><th>경로</th><th>역할</th><th>타입</th></tr>
+    <tr><td><code>/login</code></td><td>로그인 페이지</td><td><span class="badge b-page">Page</span></td></tr>
+    <tr><td><code>/signup</code></td><td>회원가입 페이지</td><td><span class="badge b-page">Page</span></td></tr>
+    <tr><td><code>/reset-password</code></td><td>비밀번호 재설정 이메일 요청</td><td><span class="badge b-page">Page</span></td></tr>
+    <tr><td><code>/auth/callback</code></td><td>Google·Kakao OAuth 콜백 (Supabase 네이티브)</td><td><span class="badge b-native">Native</span></td></tr>
+    <tr><td><code>/auth/naver</code></td><td>Naver 인가 URL로 리다이렉트</td><td><span class="badge b-manual">Manual</span></td></tr>
+    <tr><td><code>/auth/callback/naver</code></td><td>Naver 코드 교환 → Supabase 세션 생성</td><td><span class="badge b-manual">Manual</span></td></tr>
+  </table>
+</div>
+
+<div class="design-section">
+  <h3>③ OAuth 흐름</h3>
+  <div class="two-col">
+    <div>
+      <p class="label" style="margin:0 0 8px;">Google · Kakao (Supabase 네이티브)</p>
+      <div class="flow">
+        <div class="flow-row"><div class="flow-box f-user">사용자</div><div class="flow-arrow">→</div><div class="flow-box f-page">/login 버튼 클릭</div></div>
+        <div class="flow-down">↓</div>
+        <div class="flow-row"><div class="flow-box f-supabase">Supabase Auth</div><div class="flow-arrow">→</div><div class="flow-box f-google">Google/Kakao</div></div>
+        <div class="flow-down">↓ 동의 완료</div>
+        <div class="flow-row"><div class="flow-box f-page">/auth/callback</div><div class="flow-arrow">→</div><div class="flow-box f-supabase">세션 발급</div></div>
+        <div class="flow-down">↓</div>
+        <div class="flow-row"><div class="flow-box f-page">/ 리다이렉트</div></div>
+      </div>
+    </div>
+    <div>
+      <p class="label" style="margin:0 0 8px;">Naver (수동 Route Handler)</p>
+      <div class="flow">
+        <div class="flow-row"><div class="flow-box f-user">사용자</div><div class="flow-arrow">→</div><div class="flow-box f-page">/auth/naver</div></div>
+        <div class="flow-down">↓ Naver 인가 URL 리다이렉트</div>
+        <div class="flow-row"><div class="flow-box f-naver">Naver OAuth</div><div class="flow-arrow">→</div><div class="flow-box f-page">/auth/callback/naver</div></div>
+        <div class="flow-down">↓ 코드 교환 + 사용자 정보</div>
+        <div class="flow-row"><div class="flow-box f-admin">Supabase Admin</div><div class="flow-arrow">→</div><div class="flow-box f-supabase">세션 발급</div></div>
+        <div class="flow-down">↓</div>
+        <div class="flow-row"><div class="flow-box f-page">/ 리다이렉트</div></div>
+      </div>
+    </div>
+  </div>
+</div>
