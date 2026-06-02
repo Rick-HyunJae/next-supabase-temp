@@ -1,12 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { getURL } from '@/lib/supabase/redirect-url'
-import { AuthInput } from '@/components/auth/AuthInput'
-import { SubmitButton } from '@/components/auth/SubmitButton'
-import { FormError } from '@/components/auth/FormError'
+import { TextInput } from '@/components/ui/TextInput'
+import { Button } from '@/components/ui/Button'
+import { TextLink } from '@/components/ui/TextLink'
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = useState('')
@@ -45,7 +44,7 @@ export default function ResetPasswordPage() {
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <AuthInput
+          <TextInput
             id="email"
             label="이메일"
             type="email"
@@ -53,18 +52,17 @@ export default function ResetPasswordPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            state={error ? 'error' : 'idle'}
+            hint={error ?? undefined}
           />
-          <FormError message={error} />
-          <SubmitButton disabled={loading}>
+          <Button type="submit" variant="primary" full loading={loading}>
             {loading ? '보내는 중...' : '재설정 이메일 보내기'}
-          </SubmitButton>
+          </Button>
         </form>
       )}
 
       <p className="text-center text-sm text-slate-500">
-        <Link href="/login" className="text-indigo-600 hover:underline">
-          로그인으로 돌아가기
-        </Link>
+        <TextLink href="/login">로그인으로 돌아가기</TextLink>
       </p>
     </div>
   )
