@@ -28,7 +28,7 @@ export function LandingPage() {
         </nav>
         <div className="flex items-center gap-2">
           <Button variant="ghost" href="/login">로그인</Button>
-          <Button variant="primary" href="/signup">무료로 시작하기</Button>
+          <Button variant="primary" href="/signup">시작하기</Button>
         </div>
       </header>
 
@@ -43,7 +43,7 @@ export function LandingPage() {
             className="h-1.5 w-1.5 rounded-full"
             style={{ background: 'var(--accent)' }}
           />
-          <Eyebrow>지금 바로 시작하세요</Eyebrow>
+          <Eyebrow>이제 막 시작한 사이드 프로젝트</Eyebrow>
         </div>
 
         <h1
@@ -51,12 +51,11 @@ export function LandingPage() {
           style={{ color: 'var(--ink)', letterSpacing: '-0.025em' }}
         >
           아이디어를 제품으로,<br />
-          가입은 30초 만에.
+          가입은 <span style={{ color: 'var(--accent-text)' }}>30초</span> 만에.
         </h1>
 
-        <p className="max-w-md text-base md:text-lg" style={{ color: 'var(--muted)' }}>
-          Side는 여러분의 아이디어를 현실로 만들어주는
-          가장 빠른 방법입니다.
+        <p className="max-w-md text-base md:text-lg" style={{ color: 'var(--ink-soft)' }}>
+          이메일 한 줄이면 충분합니다. 구글·카카오·네이버 계정으로도 바로 시작하세요.
         </p>
 
         <div className="flex items-center gap-3">
@@ -89,13 +88,26 @@ export function LandingPage() {
             </div>
           </div>
           {/* 앱 목업 */}
-          <div
-            className="flex items-center justify-center"
-            style={{ height: 320, background: 'var(--app-bg)' }}
-          >
-            <div className="flex flex-col items-center gap-3 opacity-40">
-              <div className="h-8 w-8 rounded-md" style={{ background: 'var(--ink)' }} />
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>앱 미리보기</p>
+          <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', minHeight: 196, background: 'var(--surface)' }}>
+            <div style={{ borderRight: '1px solid var(--line)', padding: 14, display: 'flex', flexDirection: 'column', gap: 9, background: 'var(--bg)' }}>
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} style={{ height: 9, borderRadius: 5, background: i === 0 ? 'var(--accent)' : 'var(--line)', width: i === 0 ? '100%' : `${82 - i * 9}%` }} />
+              ))}
+            </div>
+            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                {[0, 1, 2].map(i => (
+                  <div key={i} style={{ flex: 1, borderRadius: 12, border: '1px solid var(--line)', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ height: 7, width: '52%', borderRadius: 4, background: 'var(--line-strong)' }} />
+                    <div style={{ height: 18, width: '40%', borderRadius: 4, background: 'var(--ink)', opacity: 0.82 }} />
+                  </div>
+                ))}
+              </div>
+              <div style={{ flex: 1, borderRadius: 12, border: '1px solid var(--line)', padding: 14, display: 'flex', alignItems: 'flex-end', gap: 8 }}>
+                {[42, 66, 34, 78, 52, 88, 60].map((h, i) => (
+                  <div key={i} style={{ flex: 1, height: `${h}%`, borderRadius: 5, background: i === 5 ? 'var(--accent)' : 'var(--accent-soft)' }} />
+                ))}
+              </div>
             </div>
           </div>
         </div>
