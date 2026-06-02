@@ -27,8 +27,8 @@ export function Checkbox({ id, checked, onChange, children, error }: CheckboxPro
         <div
           className="flex items-center justify-center rounded transition-all"
           style={{
-            width: 18,
-            height: 18,
+            width: 19,
+            height: 19,
             background: checked ? 'var(--accent)' : 'var(--surface)',
             border: `1.5px solid ${borderColor}`,
           }}
@@ -40,7 +40,7 @@ export function Checkbox({ id, checked, onChange, children, error }: CheckboxPro
           )}
         </div>
       </div>
-      <span className="text-sm leading-snug" style={{ color: 'var(--ink-soft)' }}>
+      <span style={{ fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)', paddingTop: 1 }}>
         {children}
       </span>
     </label>

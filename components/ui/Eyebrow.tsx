@@ -10,9 +10,9 @@ export function Eyebrow({ children, className = '' }: EyebrowProps) {
       className={className}
       style={{
         fontFamily: 'var(--mono)',
-        fontSize: 11,
+        fontSize: 12,
         fontWeight: 500,
-        letterSpacing: '0.12em',
+        letterSpacing: '0.14em',
         textTransform: 'uppercase',
         color: 'var(--muted)',
       }}
