@@ -78,12 +78,12 @@ export function VerifyForm() {
     <div className="flex flex-col items-center gap-6 w-full" style={{ maxWidth: 392 }}>
       {/* 아이콘 */}
       <div
-        className="flex items-center justify-center rounded-full"
-        style={{ width: 56, height: 56, background: 'var(--accent-soft)' }}
+        className="flex items-center justify-center"
+        style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <rect x="3" y="5" width="18" height="14" rx="2" stroke="var(--accent)" strokeWidth="1.5" />
-          <path d="M3 9l9 5.5L21 9" stroke="var(--accent)" strokeWidth="1.5" />
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2.5" />
+          <path d="m3.5 7 8.5 6 8.5-6" />
         </svg>
       </div>
 
@@ -92,9 +92,8 @@ export function VerifyForm() {
         <h1 className="text-2xl font-bold" style={{ color: 'var(--ink)' }}>
           코드를 입력해 주세요
         </h1>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          <strong style={{ color: 'var(--ink-soft)' }}>{email}</strong>로{' '}
-          6자리 인증 코드를 보냈습니다.
+        <p className="text-sm" style={{ color: 'var(--ink-soft)' }}>
+          <strong style={{ color: 'var(--ink)' }}>{email}</strong> 로<br />보낸 6자리 코드를 입력하세요.
         </p>
       </div>
 
@@ -111,15 +110,7 @@ export function VerifyForm() {
               onChange={e => handleChange(idx, e)}
               onKeyDown={e => handleKeyDown(idx, e)}
               onPaste={handlePaste}
-              className="text-center text-lg font-semibold focus:outline-none"
-              style={{
-                width: 48,
-                height: 56,
-                borderRadius: 'var(--radius)',
-                border: `1.5px solid ${isErrorState ? 'var(--danger)' : val ? 'var(--accent)' : 'var(--line-strong)'}`,
-                background: 'var(--surface)',
-                color: 'var(--ink)',
-              }}
+              className={`otp-cell${isErrorState ? ' is-error' : val ? ' is-filled' : ''}`}
             />
           ))}
         </div>
@@ -129,13 +120,24 @@ export function VerifyForm() {
         )}
 
         <Button type="submit" variant="primary" full loading={loading} disabled={code.length < 6}>
-          인증하기
+          인증하고 계속하기
         </Button>
       </form>
 
-      <TextLink onClick={handleResend} disabled={resent}>
-        {resent ? '코드를 다시 보냈습니다 ✓' : '코드 재발송'}
-      </TextLink>
+      <p className="text-sm" style={{ color: 'var(--muted)' }}>
+        {resent ? (
+          <span style={{ color: 'var(--ok)' }}>코드를 다시 보냈어요 ✓</span>
+        ) : (
+          <>
+            코드를 받지 못하셨나요?{' '}
+            <TextLink onClick={handleResend}>다시 보내기</TextLink>
+          </>
+        )}
+      </p>
+
+      <div className="w-full pt-4 text-center" style={{ borderTop: '1px solid var(--line)' }}>
+        <TextLink href="/signup">다른 이메일로 가입</TextLink>
+      </div>
     </div>
   )
 }
