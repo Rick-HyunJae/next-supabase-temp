@@ -33,13 +33,14 @@ export function ProfileForm() {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await supabase.from('profiles').upsert({
           id: user.id,
           nickname: nickname.trim(),
           bio: bio.trim() || null,
           use_case: useCase,
           updated_at: new Date().toISOString(),
-        })
+        } as any)
       } catch {
         // profiles 테이블 없으면 무시
       }
