@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Brand } from '@/components/ui/Brand'
 import { Button } from '@/components/ui/Button'
+import { Eyebrow } from '@/components/ui/Eyebrow'
 import { TextLink } from '@/components/ui/TextLink'
 import type { User } from '@supabase/supabase-js'
 
@@ -25,15 +26,17 @@ const STATS = [
 ]
 
 const ACTIVITIES = [
-  { title: '랜딩 페이지 디자인', tag: '디자인', date: '방금 전' },
-  { title: 'Auth 플로우 구현', tag: '개발', date: '1시간 전' },
-  { title: '요구사항 문서 작성', tag: '기획', date: '어제' },
+  { title: '온보딩 플로우 정리', tag: '디자인', date: '2시간 전' },
+  { title: 'OAuth 연동 테스트', tag: '개발', date: '어제' },
+  { title: '랜딩 카피 초안', tag: '문서', date: '2일 전' },
+  { title: '주간 회고 메모', tag: '노트', date: '3일 전' },
 ]
 
 const TAG_COLORS: Record<string, string> = {
   디자인: 'var(--accent-soft)',
   개발: 'rgba(31,157,99,0.12)',
-  기획: 'rgba(245,158,11,0.12)',
+  문서: 'rgba(245,158,11,0.12)',
+  노트: 'var(--chrome)',
 }
 
 export function DashboardPage({ user }: DashboardPageProps) {
@@ -122,11 +125,14 @@ export function DashboardPage({ user }: DashboardPageProps) {
         </div>
 
         {/* 헤더 row */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold" style={{ color: 'var(--ink)' }}>
-            다시 오신 걸 환영해요 👋
-          </h1>
-          <Button variant="primary">새 프로젝트</Button>
+        <div className="flex items-end justify-between">
+          <div>
+            <Eyebrow>2026년 6월 3일 화요일</Eyebrow>
+            <h1 style={{ margin: '8px 0 0', fontSize: 28, fontWeight: 600, letterSpacing: '-0.03em', color: 'var(--ink)' }}>
+              다시 오신 걸 환영해요 👋
+            </h1>
+          </div>
+          <Button variant="primary">+ 새 프로젝트</Button>
         </div>
 
         {/* 통계 카드 */}
