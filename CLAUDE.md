@@ -8,7 +8,7 @@
 
 | 명령어 | 설명 |
 |--------|------|
-| `pnpm dev` | 개발 서버 실행 (http://localhost:3000) |
+| `pnpm dev` | 개발 서버 실행 (staging Supabase 연결, http://localhost:3000) |
 | `pnpm build` | 프로덕션 빌드 |
 | `pnpm start` | 프로덕션 서버 실행 |
 | `pnpm lint` | ESLint 검사 |
@@ -17,7 +17,7 @@
 | `pnpm test` | Vitest 단위 테스트 실행 |
 | `pnpm test:e2e` | Playwright E2E 테스트 실행 (dev 서버 자동 시작) |
 | `pnpm test:e2e:ui` | Playwright UI 모드로 E2E 테스트 실행 |
-| `pnpm gen-types` | Supabase 로컬 스키마 기반 TypeScript 타입 생성 |
+| `pnpm gen-types` | Supabase linked(staging) 스키마 기반 TypeScript 타입 생성 |
 
 ## Architecture
 

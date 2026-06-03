@@ -2,13 +2,13 @@
 
 import { createClient } from '@/lib/supabase/client'
 import { getURL } from '@/lib/supabase/redirect-url'
+import { socialSignIn } from '@/lib/auth/social-sign-in'
 import { GoogleMark, KakaoMark, NaverMark } from '@/components/icons'
 
 async function signInWith(provider: 'google' | 'kakao') {
   const supabase = createClient()
-  await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: getURL('/auth/callback') },
+  await socialSignIn(supabase, provider, getURL('/auth/callback'), (message) => {
+    window.location.href = `/login?error=${encodeURIComponent(message)}`
   })
 }
 
