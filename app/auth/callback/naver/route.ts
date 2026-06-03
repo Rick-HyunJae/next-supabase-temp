@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getURL } from '@/lib/supabase/redirect-url'
+import { createClient } from '@/lib/supabase/server'
+import { resolveNaverUser } from '@/lib/naver'
 
 type NaverTokenResponse = {
   access_token?: string
@@ -64,44 +65,39 @@ export async function GET(request: Request) {
   if (!naverUser?.email) {
     return loginError(origin, 'no_email_from_naver')
   }
-  const email = naverUser.email
-
-  // 4. Supabase 유저 upsert
+  // 4. verified-email 기반 자동 계정 연결 (먼저 등록된 계정 우선)
   const admin = createAdminClient()
-  const { data: list, error: listError } = await admin.auth.admin.listUsers()
-  if (listError) {
-    return loginError(origin, listError.message)
+  const resolved = await resolveNaverUser(admin, {
+    id: naverUser.id,
+    email: naverUser.email,
+    name: naverUser.name,
+    nickname: naverUser.nickname,
+  })
+  if ('error' in resolved) {
+    return loginError(origin, resolved.error)
   }
-  const existing = list.users.find((u) => u.email === email)
+  const { email } = resolved
 
-  if (!existing) {
-    const { error: createError } = await admin.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      user_metadata: {
-        provider: 'naver',
-        naver_id: naverUser.id,
-        full_name: naverUser.name ?? naverUser.nickname ?? null,
-      },
-    })
-    if (createError) {
-      return loginError(origin, createError.message)
-    }
-  }
-
-  // 5. magiclink 생성 → 세션 발급용 리다이렉트
+  // 5. magiclink token_hash 생성 (브라우저 리다이렉트 대신 서버 검증에 사용)
   const { data: linkData, error: linkError } =
-    await admin.auth.admin.generateLink({
-      type: 'magiclink',
-      email,
-      options: { redirectTo: getURL('/auth/callback') },
-    })
-  if (linkError || !linkData.properties?.action_link) {
+    await admin.auth.admin.generateLink({ type: 'magiclink', email })
+  const tokenHash = linkData?.properties?.hashed_token
+  if (linkError || !tokenHash) {
     return loginError(origin, linkError?.message ?? 'link_generation_failed')
   }
 
-  // 6. state 쿠키 정리 후 action_link로 이동
-  const response = NextResponse.redirect(linkData.properties.action_link)
+  // 6. 서버에서 OTP 검증 → 쿠키 세션 설정 (구글/카카오와 동일, URL 해시 없음)
+  const supabase = await createClient()
+  const { error: verifyError } = await supabase.auth.verifyOtp({
+    type: 'magiclink',
+    token_hash: tokenHash,
+  })
+  if (verifyError) {
+    return loginError(origin, verifyError.message)
+  }
+
+  // 7. state 쿠키 정리 후 홈으로
+  const response = NextResponse.redirect(`${origin}/`)
   response.cookies.delete('naver_oauth_state')
   return response
 }
