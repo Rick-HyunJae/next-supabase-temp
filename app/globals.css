@@ -220,3 +220,19 @@ textarea::placeholder {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+
+/* ───────────────────────── Motion (handoff: rise/stagger) ───────────────────────── */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stagger > .rise:nth-child(1) { animation-delay: 0.03s; }
+.stagger > .rise:nth-child(2) { animation-delay: 0.09s; }
+.stagger > .rise:nth-child(3) { animation-delay: 0.15s; }
+.stagger > .rise:nth-child(4) { animation-delay: 0.21s; }
+.stagger > .rise:nth-child(5) { animation-delay: 0.27s; }
+.stagger > .rise:nth-child(6) { animation-delay: 0.33s; }
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none !important; }
+}

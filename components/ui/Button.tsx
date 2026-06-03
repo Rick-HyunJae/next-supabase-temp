@@ -13,6 +13,7 @@ interface ButtonProps {
   onClick?: () => void
   children: React.ReactNode
   className?: string
+  style?: React.CSSProperties
 }
 
 export function Button({
@@ -25,6 +26,7 @@ export function Button({
   onClick,
   children,
   className = '',
+  style,
 }: ButtonProps) {
   const classes = [
     'btn',
@@ -43,7 +45,7 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} className={classes}>
+      <Link href={href} className={classes} style={style}>
         {content}
       </Link>
     )
@@ -55,6 +57,7 @@ export function Button({
       onClick={onClick}
       disabled={disabled || loading}
       className={classes}
+      style={style}
     >
       {content}
     </button>
