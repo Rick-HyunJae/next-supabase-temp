@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>소셜 OAuth 2.0 로그인 — 동작 프로세스</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#141b2b; --panel2:#1b2436; --border:#28324a;
+    --text:#e7ecf6; --muted:#93a0ba; --soft:#aeb9d0;
+    --supabase:#3ecf8e; --google:#4285f4; --kakao:#fee500; --naver:#03c75a;
+    --accent:#8b5cf6; --warn:#f7b955; --danger:#ff6b6b; --line:#3a465f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #131c30 0%, var(--bg) 55%) fixed;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:40px 22px 90px}
+  header.hero{text-align:center;padding:26px 0 8px}
+  .eyebrow{letter-spacing:.22em;font-size:12px;color:var(--supabase);font-weight:700;text-transform:uppercase}
+  h1{font-size:34px;margin:10px 0 6px;font-weight:800;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:15px;max-width:680px;margin:0 auto}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 6px}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--border);
+    border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--soft)}
+  .dot{width:10px;height:10px;border-radius:50%}
+  section.card{background:linear-gradient(180deg,var(--panel) 0%,#111726 100%);border:1px solid var(--border);
+    border-radius:16px;padding:24px 24px 28px;margin:26px 0;box-shadow:0 18px 40px -28px #000}
+  .sec-head{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+  .sec-num{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    font-weight:800;font-size:14px;background:#0e1626;border:1px solid var(--border);color:var(--supabase)}
+  h2{font-size:21px;margin:0;font-weight:750;letter-spacing:-.01em}
+  .lead{color:var(--muted);font-size:14px;margin:8px 0 18px}
+  .lead code{background:#0e1626;border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12.5px;color:var(--soft)}
+  .diagram{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:
+    repeating-linear-gradient(0deg,#0e1525,#0e1525 1px,transparent 1px,transparent 23px) ,#0c121f;padding:6px}
+  svg{display:block}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+  @media(max-width:760px){.twocol{grid-template-columns:1fr}}
+  .mini{background:#0e1626;border:1px solid var(--border);border-radius:12px;padding:16px 16px 12px}
+  .mini h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .tag{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+  .tag.native{background:rgba(66,133,244,.16);color:#9cc0ff;border:1px solid rgba(66,133,244,.4)}
+  .tag.custom{background:rgba(3,199,90,.15);color:#7ff0b3;border:1px solid rgba(3,199,90,.4)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12.5px}
+  td code,.mini code{background:#0b1322;border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;color:var(--soft)}
+  .err{display:grid;grid-template-columns:140px 1fr;gap:8px 14px;font-size:13.5px}
+  .err .code{font-weight:800;color:var(--warn);font-family:ui-monospace,Menlo,monospace}
+  .err .code.bad{color:var(--danger)}
+  ul.notes{margin:14px 0 0;padding-left:18px;color:var(--soft);font-size:13.5px}
+  ul.notes li{margin:5px 0}
+  .footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:30px}
+  .keyline{color:var(--supabase);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">OAuth 2.0 · Authorization Code Grant</div>
+    <h1>소셜 OAuth 2.0 로그인 — 동작 프로세스</h1>
+    <p class="sub">Google·Kakao는 <b>Supabase 네이티브 provider</b>, Naver는 <b>앱 커스텀 라우트</b>로 처리한다.
+    두 경로 모두 최종 신원은 <span class="keyline">Supabase Auth</span> 하나로 단일화된다.</p>
+    <div class="legend">
+      <span class="chip"><span class="dot" style="background:var(--accent)"></span>브라우저 / 우리 앱</span>
+      <span class="chip"><span class="dot" style="background:var(--supabase)"></span>Supabase Auth</span>
+      <span class="chip"><span class="dot" style="background:var(--google)"></span>Google</span>
+      <span class="chip"><span class="dot" style="background:var(--kakao)"></span>Kakao</span>
+      <span class="chip"><span class="dot" style="background:var(--naver)"></span>Naver</span>
+    </div>
+  </header>
+
+  <!-- ============ 1. OAuth 2.0 기본 ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">1</div><h2>OAuth 2.0 기본 흐름 (Authorization Code Grant)</h2></div>
+    <p class="lead">비밀번호를 앱에 넘기지 않고 권한을 <b>위임</b>한다. 1회용 <code>code</code>를 먼저 받고, 서버에서 <code>token</code>으로 교환한다. <code>state</code>는 CSRF 방지용 난수다.</p>
+    <div class="diagram">
+      <svg width="950" height="430" viewBox="0 0 950 430" role="img" aria-label="OAuth 2.0 기본 시퀀스 다이어그램">
+        <defs>
+          <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#7f8db0"/>
+          </marker>
+        </defs>
+        <!-- actors -->
+        <g font-size="13" font-weight="700" text-anchor="middle">
+          <g><rect x="55" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="130" y="36" fill="#cbb7ff">Resource Owner</text></g>
+          <g><rect x="285" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="360" y="36" fill="#cbb7ff">Client (우리 앱)</text></g>
+          <g><rect x="515" y="12" width="150" height="38" rx="9" fill="#122a22" stroke="var(--supabase)"/><text x="590" y="36" fill="#8df0c0">Authorization Server</text></g>
+          <g><rect x="745" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--border)"/><text x="820" y="36" fill="var(--soft)">Resource Server</text></g>
+        </g>
+        <!-- lifelines -->
+        <g stroke="var(--line)" stroke-dasharray="3 5">
+          <line x1="130" y1="50" x2="130" y2="410"/><line x1="360" y1="50" x2="360" y2="410"/>
+          <line x1="590" y1="50" x2="590" y2="410"/><line x1="820" y1="50" x2="820" y2="410"/>
+        </g>
+        <!-- rows -->
+        <g font-size="12.5" fill="var(--soft)">
+          <!-- 1 -->
+          <circle cx="24" cy="86" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="90" text-anchor="middle" fill="var(--supabase)" font-weight="700">1</text>
+          <text x="245" y="80" text-anchor="middle">로그인 요청 (버튼 클릭)</text>
+          <line x1="130" y1="86" x2="360" y2="86" stroke="#7f8db0" marker-end="url(#arw)"/>
+          <!-- 2 -->
+          <circle cx="24" cy="132" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="136" text-anchor="middle" fill="var(--supabase)" font-weight="700">2</text>
+          <text x="475" y="126" text-anchor="middle">/authorize?response_type=code &amp; state</text>
+          <line x1="360" y1="132" x2="590" y2="132" stroke="#7f8db0" marker-end="url(#arw)"/>
+          <!-- 3 self -->
+          <circle cx="24" cy="178" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="182" text-anchor="middle" fill="var(--supabase)" font-weight="700">3</text>
+          <rect x="500" y="164" width="180" height="28" rx="7" fill="#0f2a20" stroke="var(--supabase)"/>
+          <text x="590" y="182" text-anchor="middle" fill="#8df0c0">사용자 인증 + 동의(consent)</text>
+          <!-- 4 -->
+          <circle cx="24" cy="224" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="228" text-anchor="middle" fill="var(--supabase)" font-weight="700">4</text>
+          <text x="475" y="218" text-anchor="middle">redirect_uri ? code &amp; state</text>
+          <line x1="590" y1="224" x2="360" y2="224" stroke="#7f8db0" marker-end="url(#arw)"/>
+          <!-- 5 -->
+          <circle cx="24" cy="270" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="274" text-anchor="middle" fill="var(--supabase)" font-weight="700">5</text>
+          <text x="475" y="264" text-anchor="middle">/token : code → access_token (+refresh)</text>
+          <line x1="360" y1="270" x2="590" y2="270" stroke="#7f8db0" marker-start="url(#arw)" marker-end="url(#arw)"/>
+          <!-- 6 -->
+          <circle cx="24" cy="316" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="320" text-anchor="middle" fill="var(--supabase)" font-weight="700">6</text>
+          <text x="590" y="310" text-anchor="middle">API 호출 (Bearer access_token) → 사용자 정보</text>
+          <line x1="360" y1="316" x2="820" y2="316" stroke="#7f8db0" marker-start="url(#arw)" marker-end="url(#arw)"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ 2. 아키텍처 ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">2</div><h2>프로젝트 인증 아키텍처 (Supabase 연결)</h2></div>
+    <p class="lead">모든 신원은 <span class="keyline">Supabase Auth</span>로 모인다. RLS가 전부 <code>auth.uid()</code> 기반이라, 어떤 로그인 경로든 결국 Supabase 세션으로 귀결되어야 한다.</p>
+    <div class="diagram">
+      <svg width="950" height="330" viewBox="0 0 950 330" role="img" aria-label="아키텍처 다이어그램">
+        <defs>
+          <marker id="arw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#7f8db0"/>
+          </marker>
+        </defs>
+        <!-- clients -->
+        <g font-size="12.5" text-anchor="middle">
+          <rect x="40" y="40" width="190" height="64" rx="11" fill="#15203a" stroke="var(--accent)"/>
+          <text x="135" y="66" fill="#cbb7ff" font-weight="700">client.ts</text><text x="135" y="86" fill="var(--muted)">브라우저 · anon</text>
+          <rect x="40" y="130" width="190" height="64" rx="11" fill="#15203a" stroke="var(--accent)"/>
+          <text x="135" y="156" fill="#cbb7ff" font-weight="700">server.ts</text><text x="135" y="176" fill="var(--muted)">SSR · 쿠키 세션</text>
+          <rect x="40" y="220" width="190" height="64" rx="11" fill="#2a1530" stroke="#c084fc"/>
+          <text x="135" y="246" fill="#e9c8ff" font-weight="700">admin.ts</text><text x="135" y="266" fill="var(--muted)">service-role · 서버 전용</text>
+        </g>
+        <!-- supabase auth -->
+        <rect x="360" y="120" width="200" height="84" rx="13" fill="#0f2a20" stroke="var(--supabase)" stroke-width="1.5"/>
+        <text x="460" y="152" text-anchor="middle" fill="#8df0c0" font-weight="800" font-size="14">Supabase Auth</text>
+        <text x="460" y="174" text-anchor="middle" fill="var(--soft)" font-size="12">GoTrue · JWT 세션</text>
+        <text x="460" y="192" text-anchor="middle" fill="var(--muted)" font-size="11.5">auth.users / auth.identities</text>
+        <!-- profiles -->
+        <rect x="700" y="84" width="210" height="70" rx="12" fill="#15203a" stroke="var(--border)"/>
+        <text x="805" y="112" text-anchor="middle" fill="var(--text)" font-weight="700" font-size="13">public.profiles</text>
+        <text x="805" y="132" text-anchor="middle" fill="var(--muted)" font-size="11.5">email · full_name · provider</text>
+        <rect x="700" y="176" width="210" height="64" rx="12" fill="#1a1410" stroke="var(--warn)"/>
+        <text x="805" y="202" text-anchor="middle" fill="#ffd98a" font-weight="700" font-size="12.5">handle_new_user (트리거)</text>
+        <text x="805" y="222" text-anchor="middle" fill="var(--muted)" font-size="11">INSERT 시 프로필 자동 생성</text>
+        <!-- arrows -->
+        <g stroke="#7f8db0" fill="none">
+          <line x1="230" y1="72"  x2="360" y2="150" marker-end="url(#arw2)"/>
+          <line x1="230" y1="162" x2="360" y2="162" marker-end="url(#arw2)"/>
+          <line x1="230" y1="252" x2="360" y2="180" marker-end="url(#arw2)"/>
+          <line x1="560" y1="150" x2="700" y2="200" marker-end="url(#arw2)"/>
+          <line x1="700" y1="200" x2="700" y2="200"/>
+        </g>
+        <line x1="805" y1="176" x2="805" y2="154" stroke="#7f8db0" marker-end="url(#arw2)"/>
+        <text x="628" y="150" text-anchor="middle" font-size="11" fill="var(--muted)">트리거 실행</text>
+      </svg>
+    </div>
+    <ul class="notes">
+      <li><b>client.ts</b> (브라우저·anon) → <code>signInWithOAuth</code> 등 / <b>server.ts</b> (SSR·쿠키) → 세션 읽기·쓰기 / <b>admin.ts</b> (service-role) → Naver 유저 생성·magiclink</li>
+      <li><code>handle_new_user</code> 트리거가 provider를 <code>coalesce(user_meta.provider[naver], app_meta.provider[google/kakao/email], 'email')</code> 순으로 결정</li>
+    </ul>
+  </section>
+
+  <!-- ============ 3. 네이티브 ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">3</div><h2>Google / Kakao — Supabase 네이티브 통합</h2></div>
+    <p class="lead"><span class="tag native">NATIVE</span> &nbsp;콜백이 <b>Supabase 인스턴스</b>(<code>{SUPABASE_URL}/auth/v1/callback</code>)로 돌아온다. 세션은 PKCE <code>exchangeCodeForSession</code>으로 발급된다.</p>
+    <div class="diagram">
+      <svg width="950" height="520" viewBox="0 0 950 520" role="img" aria-label="네이티브 시퀀스 다이어그램">
+        <defs>
+          <marker id="arw3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#7f8db0"/>
+          </marker>
+        </defs>
+        <g font-size="13" font-weight="700" text-anchor="middle">
+          <g><rect x="55" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="130" y="36" fill="#cbb7ff">브라우저</text></g>
+          <g><rect x="285" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="360" y="36" fill="#cbb7ff">우리 앱 (/auth/callback)</text></g>
+          <g><rect x="515" y="12" width="150" height="38" rx="9" fill="#122a22" stroke="var(--supabase)"/><text x="590" y="36" fill="#8df0c0">Supabase Auth</text></g>
+          <g><rect x="745" y="12" width="150" height="38" rx="9" fill="#15203a" stroke="var(--google)"/><text x="820" y="36" fill="#9cc0ff">Google / Kakao</text></g>
+        </g>
+        <g stroke="var(--line)" stroke-dasharray="3 5">
+          <line x1="130" y1="50" x2="130" y2="500"/><line x1="360" y1="50" x2="360" y2="500"/>
+          <line x1="590" y1="50" x2="590" y2="500"/><line x1="820" y1="50" x2="820" y2="500"/>
+        </g>
+        <g font-size="12.5" fill="var(--soft)">
+          <!-- 1 self browser -->
+          <circle cx="24" cy="86" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="90" text-anchor="middle" fill="var(--supabase)" font-weight="700">1</text>
+          <rect x="45" y="72" width="170" height="28" rx="7" fill="#1a1430" stroke="var(--accent)"/>
+          <text x="130" y="90" text-anchor="middle" fill="#cbb7ff">버튼 클릭 → signInWithOAuth</text>
+          <!-- 2 -->
+          <circle cx="24" cy="132" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="136" text-anchor="middle" fill="var(--supabase)" font-weight="700">2</text>
+          <text x="360" y="126" text-anchor="middle">{SUPABASE_URL}/auth/v1/authorize</text>
+          <line x1="130" y1="132" x2="590" y2="132" stroke="#7f8db0" marker-end="url(#arw3)"/>
+          <!-- 3 -->
+          <circle cx="24" cy="178" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="182" text-anchor="middle" fill="var(--supabase)" font-weight="700">3</text>
+          <text x="705" y="172" text-anchor="middle">provider /authorize 로 리다이렉트</text>
+          <line x1="590" y1="178" x2="820" y2="178" stroke="#7f8db0" marker-end="url(#arw3)"/>
+          <!-- 4 self provider -->
+          <circle cx="24" cy="224" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="228" text-anchor="middle" fill="var(--supabase)" font-weight="700">4</text>
+          <rect x="735" y="210" width="170" height="28" rx="7" fill="#101d33" stroke="var(--google)"/>
+          <text x="820" y="228" text-anchor="middle" fill="#9cc0ff">사용자 인증 + 동의</text>
+          <!-- 5 -->
+          <circle cx="24" cy="270" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="274" text-anchor="middle" fill="var(--supabase)" font-weight="700">5</text>
+          <text x="705" y="264" text-anchor="middle">/auth/v1/callback ? code</text>
+          <line x1="820" y1="270" x2="590" y2="270" stroke="#7f8db0" marker-end="url(#arw3)"/>
+          <!-- 6 self supabase -->
+          <circle cx="24" cy="316" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="320" text-anchor="middle" fill="var(--supabase)" font-weight="700">6</text>
+          <rect x="500" y="302" width="180" height="28" rx="7" fill="#0f2a20" stroke="var(--supabase)"/>
+          <text x="590" y="320" text-anchor="middle" fill="#8df0c0">code↔token · identities upsert</text>
+          <!-- 7 -->
+          <circle cx="24" cy="362" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="366" text-anchor="middle" fill="var(--supabase)" font-weight="700">7</text>
+          <text x="475" y="356" text-anchor="middle">&lt;app&gt;/auth/callback ? code</text>
+          <line x1="590" y1="362" x2="360" y2="362" stroke="#7f8db0" marker-end="url(#arw3)"/>
+          <!-- 8 self app -->
+          <circle cx="24" cy="408" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="412" text-anchor="middle" fill="var(--supabase)" font-weight="700">8</text>
+          <rect x="270" y="394" width="180" height="28" rx="7" fill="#1a1430" stroke="var(--accent)"/>
+          <text x="360" y="412" text-anchor="middle" fill="#cbb7ff">exchangeCodeForSession → 쿠키</text>
+          <!-- 9 -->
+          <circle cx="24" cy="454" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="458" text-anchor="middle" fill="var(--supabase)" font-weight="700">9</text>
+          <text x="245" y="448" text-anchor="middle">302 리다이렉트 "/"</text>
+          <line x1="360" y1="454" x2="130" y2="454" stroke="#7f8db0" marker-end="url(#arw3)"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ 4. 커스텀(naver) ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">4</div><h2>Naver — 앱 커스텀 라우트 통합</h2></div>
+    <p class="lead"><span class="tag custom">CUSTOM</span> &nbsp;Supabase 미지원 → 앱이 직접 OAuth 2.0을 수행한다. 콜백이 <b>앱 라우트</b>(<code>/auth/callback/naver</code>)로 오고, 세션은 <b>magiclink → 서버 verifyOtp</b>로 발급된다.</p>
+    <div class="diagram">
+      <svg width="1140" height="600" viewBox="0 0 1140 600" role="img" aria-label="Naver 커스텀 시퀀스 다이어그램">
+        <defs>
+          <marker id="arw4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#7f8db0"/>
+          </marker>
+        </defs>
+        <g font-size="12.5" font-weight="700" text-anchor="middle">
+          <g><rect x="50" y="12" width="150" height="40" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="125" y="37" fill="#cbb7ff">브라우저</text></g>
+          <g><rect x="285" y="12" width="170" height="40" rx="9" fill="#15203a" stroke="var(--accent)"/><text x="370" y="31" fill="#cbb7ff">우리 앱 (라우트)</text><text x="370" y="46" fill="var(--muted)" font-size="10.5" font-weight="500">/auth/naver · /callback/naver</text></g>
+          <g><rect x="525" y="12" width="150" height="40" rx="9" fill="#0f2417" stroke="var(--naver)"/><text x="600" y="37" fill="#7ff0b3">nid.naver.com</text></g>
+          <g><rect x="765" y="12" width="150" height="40" rx="9" fill="#0f2417" stroke="var(--naver)"/><text x="840" y="31" fill="#7ff0b3">openapi.naver</text><text x="840" y="46" fill="var(--muted)" font-size="10.5" font-weight="500">/v1/nid/me</text></g>
+          <g><rect x="1005" y="12" width="130" height="40" rx="9" fill="#122a22" stroke="var(--supabase)"/><text x="1070" y="37" fill="#8df0c0">Supabase</text></g>
+        </g>
+        <g stroke="var(--line)" stroke-dasharray="3 5">
+          <line x1="125" y1="52" x2="125" y2="580"/><line x1="370" y1="52" x2="370" y2="580"/>
+          <line x1="600" y1="52" x2="600" y2="580"/><line x1="840" y1="52" x2="840" y2="580"/>
+          <line x1="1070" y1="52" x2="1070" y2="580"/>
+        </g>
+        <g font-size="12" fill="var(--soft)">
+          <!-- 1 -->
+          <circle cx="24" cy="92" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="96" text-anchor="middle" fill="var(--naver)" font-weight="700">1</text>
+          <text x="247" y="86" text-anchor="middle">&lt;a href="/auth/naver"&gt; 클릭</text>
+          <line x1="125" y1="92" x2="370" y2="92" stroke="#7f8db0" marker-end="url(#arw4)"/>
+          <!-- 2 self app -->
+          <circle cx="24" cy="136" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="140" text-anchor="middle" fill="var(--naver)" font-weight="700">2</text>
+          <rect x="280" y="122" width="180" height="28" rx="7" fill="#1a1430" stroke="var(--accent)"/>
+          <text x="370" y="140" text-anchor="middle" fill="#cbb7ff">state 발급 + 쿠키 저장</text>
+          <!-- 3 -->
+          <circle cx="24" cy="180" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="184" text-anchor="middle" fill="var(--naver)" font-weight="700">3</text>
+          <text x="485" y="174" text-anchor="middle">302 → /oauth2.0/authorize (code, state)</text>
+          <line x1="370" y1="180" x2="600" y2="180" stroke="#7f8db0" marker-end="url(#arw4)"/>
+          <!-- 4 self naver -->
+          <circle cx="24" cy="224" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="228" text-anchor="middle" fill="var(--naver)" font-weight="700">4</text>
+          <rect x="510" y="210" width="180" height="28" rx="7" fill="#0f2417" stroke="var(--naver)"/>
+          <text x="600" y="228" text-anchor="middle" fill="#7ff0b3">사용자 인증 + 동의(이메일 필수)</text>
+          <!-- 5 -->
+          <circle cx="24" cy="268" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="272" text-anchor="middle" fill="var(--naver)" font-weight="700">5</text>
+          <text x="485" y="262" text-anchor="middle">302 → /auth/callback/naver ? code &amp; state</text>
+          <line x1="600" y1="268" x2="370" y2="268" stroke="#7f8db0" marker-end="url(#arw4)"/>
+          <!-- 6 self app -->
+          <circle cx="24" cy="312" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="316" text-anchor="middle" fill="var(--naver)" font-weight="700">6</text>
+          <rect x="280" y="298" width="180" height="28" rx="7" fill="#1a1430" stroke="var(--accent)"/>
+          <text x="370" y="316" text-anchor="middle" fill="#cbb7ff">state 검증 (CSRF)</text>
+          <!-- 7 -->
+          <circle cx="24" cy="356" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="360" text-anchor="middle" fill="var(--naver)" font-weight="700">7</text>
+          <text x="485" y="350" text-anchor="middle">POST /oauth2.0/token → access_token</text>
+          <line x1="370" y1="356" x2="600" y2="356" stroke="#7f8db0" marker-start="url(#arw4)" marker-end="url(#arw4)"/>
+          <!-- 8 -->
+          <circle cx="24" cy="400" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="404" text-anchor="middle" fill="var(--naver)" font-weight="700">8</text>
+          <text x="605" y="394" text-anchor="middle">GET /v1/nid/me (Bearer) → {id, email, name}</text>
+          <line x1="370" y1="400" x2="840" y2="400" stroke="#7f8db0" marker-start="url(#arw4)" marker-end="url(#arw4)"/>
+          <!-- 9 -->
+          <circle cx="24" cy="444" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="448" text-anchor="middle" fill="var(--naver)" font-weight="700">9</text>
+          <text x="720" y="438" text-anchor="middle">resolveNaverUser + generateLink → token_hash</text>
+          <line x1="370" y1="444" x2="1070" y2="444" stroke="#7f8db0" marker-start="url(#arw4)" marker-end="url(#arw4)"/>
+          <!-- 10 -->
+          <circle cx="24" cy="488" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="492" text-anchor="middle" fill="var(--naver)" font-weight="700">10</text>
+          <text x="720" y="482" text-anchor="middle">verifyOtp(token_hash) → 쿠키 세션</text>
+          <line x1="370" y1="488" x2="1070" y2="488" stroke="#7f8db0" marker-start="url(#arw4)" marker-end="url(#arw4)"/>
+          <!-- 11 -->
+          <circle cx="24" cy="532" r="11" fill="#0e1626" stroke="var(--border)"/><text x="24" y="536" text-anchor="middle" fill="var(--naver)" font-weight="700">11</text>
+          <text x="247" y="526" text-anchor="middle">302 리다이렉트 "/"</text>
+          <line x1="370" y1="532" x2="125" y2="532" stroke="#7f8db0" marker-end="url(#arw4)"/>
+        </g>
+      </svg>
+    </div>
+    <ul class="notes">
+      <li><b>magiclink 브리지</b>: Supabase admin엔 "유저 id로 세션 발급"이 없어, 이메일 기반 <code>generateLink(magiclink)</code> + 서버 <code>verifyOtp</code>로 세션을 만든다 → <b>이메일이 필수</b>.</li>
+      <li>과거엔 <code>action_link</code>로 브라우저를 리다이렉트(implicit)해 토큰이 <code>#access_token=...</code> URL 해시에 노출됐다. 현재는 서버 <code>verifyOtp</code>로 쿠키 세션을 만들어 해시가 없다.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 5. 비교 + 계정연결 ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">5</div><h2>네이티브 vs 커스텀 · 계정 연결</h2></div>
+    <div class="twocol">
+      <div class="mini">
+        <h3><span class="tag native">NATIVE</span> Google / Kakao</h3>
+        <table>
+          <tr><th>OAuth 수행</th><td>Supabase</td></tr>
+          <tr><th>등록 콜백</th><td><code>{SUPABASE_URL}/auth/v1/callback</code></td></tr>
+          <tr><th>세션 발급</th><td>PKCE <code>exchangeCodeForSession</code></td></tr>
+          <tr><th>identities</th><td><code>google</code> / <code>kakao</code></td></tr>
+        </table>
+      </div>
+      <div class="mini">
+        <h3><span class="tag custom">CUSTOM</span> Naver</h3>
+        <table>
+          <tr><th>OAuth 수행</th><td>앱 코드</td></tr>
+          <tr><th>등록 콜백</th><td><code>&lt;app&gt;/auth/callback/naver</code></td></tr>
+          <tr><th>세션 발급</th><td>magiclink <code>verifyOtp</code> (서버)</td></tr>
+          <tr><th>identities</th><td><code>email</code> · naver는 user_metadata로만</td></tr>
+        </table>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>verified-email 자동 연결</b>: 이메일이 같으면 먼저 등록된 계정에 연결(중복 방지). 네이티브는 Supabase 기본 동작, Naver는 <code>resolveNaverUser</code>가 같은 동작을 수동 구현(<code>naver_id</code> 병합, provider 미덮어쓰기).</li>
+      <li><b>보안</b>: 자동 연결은 <b>검증된 이메일</b>에만 안전(미검증 자동 연결 = pre-account-takeover 위험). provider가 이메일을 검증하므로 안전.</li>
+    </ul>
+  </section>
+
+  <!-- ============ 6. 트러블슈팅 ============ -->
+  <section class="card">
+    <div class="sec-head"><div class="sec-num">6</div><h2>Provider 콘솔 트러블슈팅</h2></div>
+    <p class="lead">콜백 URL은 scheme·호스트·경로·끝 슬래시까지 <b>정확히 일치</b>해야 한다.</p>
+    <div class="twocol">
+      <div class="mini">
+        <h3 style="color:#ffd98a">Kakao</h3>
+        <div class="err">
+          <span class="code bad">KOE205</span><span>동의항목(scope) 미설정 → [동의항목]에서 닉네임·프로필·이메일 사용 설정 (이메일=비즈 앱)</span>
+          <span class="code bad">KOE006</span><span>Redirect URI 미등록 → [REST API 키]의 <b>"카카오 로그인 리다이렉트 URI"</b>에 <code>{SUPABASE_URL}/auth/v1/callback</code> (로그아웃 칸 아님)</span>
+        </div>
+      </div>
+      <div class="mini">
+        <h3 style="color:#7ff0b3">Naver</h3>
+        <div class="err">
+          <span class="code bad">disp_stat=207</span><span>Callback URL 미등록 → 서비스 환경(PC웹)에 <code>&lt;app&gt;/auth/callback/naver</code> 등록 (Supabase 주소 아님)</span>
+          <span class="code">no_email</span><span>이메일 미반환 → [동의항목]에서 이메일을 <b>필수</b>로 + 연결 해제 후 재동의</span>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Google</b>: Cloud Console 승인 리디렉션 URI = <code>{SUPABASE_URL}/auth/v1/callback</code></li>
+      <li><b>Kakao</b>: 클라이언트 시크릿이 ON이면 Supabase Kakao provider에도 동일 시크릿 등록 필요</li>
+    </ul>
+  </section>
+
+  <div class="footer">소셜 OAuth 2.0 로그인 · Google·Kakao (Supabase 네이티브) / Naver (앱 커스텀) · 상세 본문: <code>README.md</code></div>
+
+</div>
+</body>
+</html>
