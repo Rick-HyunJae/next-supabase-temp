@@ -68,5 +68,5 @@ Claude Design(claude.ai/design) 핸드오프 번들(`*-handoff.tar.gz`)을 구�
 
 - Compound 자동 트리거 표: `.claude/rules/compound-cluster.md`
 - Superpowers 산출물 경로 정의: `.claude/rules/superpowers.md`
-- Session Report 산출물 경로 정의: `.claude/rules/session-report.md`
+- Session Report 운영 규칙(구성 모드·conversation history·산출물 경로): `.claude/rules/session-report.md`
 - Claude Design 핸드오프 충실도 규칙: `.claude/rules/claude-design.md`
